@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-const STAR_COLOR = '#E0A526';
+const STAR_COLOR = Colors.star;
 
 /** Tampilan bintang; bila `onChange` ada, bintang bisa ditekan (input ulasan). */
 export function StarRating({ value, size = 16, onChange }: { value: number; size?: number; onChange?(value: number): void }) {

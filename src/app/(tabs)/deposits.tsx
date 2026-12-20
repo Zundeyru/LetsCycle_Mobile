@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactElement } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -19,8 +19,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoSourceModal } from '@/components/account/PhotoSourceModal';
 import { Button } from '@/components/common/Button';
 import { wasteCategoryVisual } from '@/components/waste/wasteCategoryVisuals';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
 import { LIST_PERFORMANCE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useDeposits } from '@/hooks/useDeposits';
 import { useDraftAutosave } from '@/hooks/useDraftAutosave';
@@ -32,9 +33,11 @@ import { CapturedPhotoStore, useCapturedPhoto } from '@/lib/camera/capturedPhoto
 import { pickFromLibrary, takePhoto, type PickPhotosResult } from '@/lib/media/pickPhotos';
 import { requireLogin } from '@/lib/navigation/returnTo';
 import { showMessage } from '@/lib/ui/dialogs';
+import { toast } from '@/lib/ui/toast';
 import { formatKg, formatRupiah } from '@/shared/format';
 import type { DepositDto } from '@/shared/types/deposits';
 import { useAppStore, type DepositDraft } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 /** `?tpsId=` dari tombol "Setor di sini" / banner geofence di layar Lokasi. */
 function parseTpsId(value: string | undefined): number | null {
@@ -44,12 +47,15 @@ function parseTpsId(value: string | undefined): number | null {
 
 export default function DepositsScreen() {
   const { user } = useAuth();
-  const { tpsId } = useLocalSearchParams<{ tpsId?: string }>();
+  // `focus`: dari tombol "Catat setoran" di Beranda -> kolom berat langsung terfokus.
+  const { tpsId, focus } = useLocalSearchParams<{ tpsId?: string; focus?: string }>();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <KeyboardAware>
       {/* key = user.id: state setoran selalu baru per akun (tidak tercampur setelah ganti akun). */}
-      {user ? <DepositsContent key={user.id} userId={user.id} tpsParam={parseTpsId(tpsId)} /> : <LoginPrompt tpsId={parseTpsId(tpsId)} />}
+      {user ? <DepositsContent key={user.id} userId={user.id} tpsParam={parseTpsId(tpsId)} focusRequest={focus ?? null} /> : <LoginPrompt tpsId={parseTpsId(tpsId)} />}
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -78,9 +84,22 @@ function isEmptyDraft(draft: DepositDraft) {
   return !draft.weightText.trim() && !draft.note.trim();
 }
 
-function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: number | null }) {
-  const { deposits, status, error, refreshing, adding, updatingIds, refresh, retry, addDeposit, toggleCompleted } =
-    useDeposits();
+function DepositsContent({ userId, tpsParam, focusRequest }: { userId: string; tpsParam: number | null; focusRequest: string | null }) {
+  const {
+    deposits,
+    summary,
+    status,
+    error,
+    refreshing,
+    adding,
+    updatingIds,
+    loadingMore,
+    refresh,
+    retry,
+    loadMore,
+    addDeposit,
+    toggleCompleted,
+  } = useDeposits(userId);
   const wasteCategories = useWasteCategories();
   // Week 12: draf form dipulihkan dari AsyncStorage (per akun) dan disimpan otomatis.
   const [initialDraft] = useState(() => useAppStore.getState().depositDrafts[userId] ?? null);
@@ -110,6 +129,13 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
     if (tpsParam !== null) setTpsLocationId(tpsParam);
   }
   const { isDesktop, contentMaxWidth, bottomInset } = useResponsive();
+  const weightInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // Setiap permintaan fokus baru (nilai `focus` berubah) -> fokuskan kolom berat.
+  useEffect(() => {
+    if (!focusRequest) return;
+    const timer = setTimeout(() => weightInputRef.current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [focusRequest]);
   // Week 12: kembali dari background > 60 detik -> ambil data setoran terbaru.
   useRefreshOnForeground(() => void refresh());
 
@@ -123,9 +149,9 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
       ? formatRupiah(Math.round(weight * selectedCategory.pricePerKg))
       : null;
 
-  const completed = deposits.filter((deposit) => deposit.status === 'completed');
-  const earned = completed.reduce((sum, deposit) => sum + deposit.estimatedValue, 0);
-  const totalKg = completed.reduce((sum, deposit) => sum + deposit.weightKg, 0);
+  // Ringkasan dari query agregat (bukan dari halaman yang sudah dimuat saja).
+  const earned = summary.totalValue;
+  const totalKg = summary.totalKg;
 
   const handleAdd = async () => {
     const ok = await addDeposit(
@@ -133,6 +159,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
       photoUri ? { userId, uri: photoUri } : undefined,
     );
     if (ok) {
+      toast.success('Setoran dicatat. Status: menunggu ditimbang.');
       setWeightText('');
       setNote('');
       clearPhoto();
@@ -147,7 +174,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
       if (result.type === 'picked') setPickedPhotoUri(result.uris[0] ?? null);
       if (result.type === 'denied') showMessage('Izin ditolak', 'Izin kamera/galeri diperlukan untuk foto bukti sampah.');
     } catch (pickError) {
-      console.warn('Foto bukti tidak dapat dipilih:', pickError);
+      logger.warn('Foto bukti tidak dapat dipilih:', pickError);
       showMessage('Foto', 'Kamera/galeri tidak dapat dibuka.');
     }
   };
@@ -230,7 +257,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
                   onPress={() => setPickedCategoryId(category.id)}
                   style={[styles.chip, selected && styles.chipSelected]}>
                   <MaterialCommunityIcons name={visual.icon} size={18} color={selected ? Colors.surface : visual.color} />
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
                 </Pressable>
               );
             })}
@@ -262,7 +289,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
                     size={18}
                     color={selected ? Colors.surface : Colors.primary}
                   />
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{point.name}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, selected && styles.chipTextSelected]}>{point.name}</Text>
                 </Pressable>
               );
             })}
@@ -270,6 +297,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
         )}
         <View style={styles.weightRow}>
           <TextInput
+            ref={weightInputRef}
             value={weightText}
             onChangeText={setWeightText}
             placeholder="Berat, mis. 2,5"
@@ -363,12 +391,18 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
         <DepositRow deposit={item} updating={updatingIds.has(item.id)} onToggle={() => void toggleCompleted(item)} />
       )}
       ListHeaderComponent={header}
+      onEndReached={() => void loadMore()}
+      ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.primary} style={styles.footerLoader} /> : undefined}
       ListEmptyComponent={
-        <View style={styles.stateBox}>
-          <MaterialCommunityIcons name="recycle" size={34} color={Colors.primary} />
-          <Text style={styles.stateTitle}>Belum ada setoran</Text>
-          <Text style={styles.stateMessage}>Catat setoran pertamamu lewat form.</Text>
-        </View>
+        // Loading/error tampil DI DALAM daftar, jadi form di header tidak dipasang ulang saat data datang
+        // (sebelumnya kolom berat kehilangan fokus & keyboard menutup ketika riwayat selesai dimuat).
+        stateBox ?? (
+          <View style={styles.stateBox}>
+            <MaterialCommunityIcons name="recycle" size={34} color={Colors.primary} />
+            <Text style={styles.stateTitle}>Belum ada setoran</Text>
+            <Text style={styles.stateMessage}>Catat setoran pertamamu lewat form.</Text>
+          </View>
+        )
       }
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={Colors.primary} />}
       keyboardShouldPersistTaps="handled"
@@ -396,7 +430,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
           </ScrollView>
           <View style={styles.historyColumn}>
             {historyTitle}
-            {stateBox ?? historyList()}
+            {historyList()}
           </View>
         </View>
       </View>
@@ -412,14 +446,7 @@ function DepositsContent({ userId, tpsParam }: { userId: string; tpsParam: numbe
     </View>
   );
 
-  if (stateBox) {
-    return (
-      <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
-        {header}
-        {stateBox}
-      </View>
-    );
-  }
+  // Selalu FlatList yang sama (loading/error lewat ListEmptyComponent) agar form tidak dipasang ulang.
   return historyList(header);
 }
 
@@ -430,7 +457,7 @@ interface DepositRowProps {
 }
 
 const STATUS_LABEL: Record<DepositDto['status'], string> = {
-  scheduled: 'Dijadwalkan',
+  scheduled: 'Menunggu ditimbang',
   completed: 'Selesai',
   cancelled: 'Dibatalkan',
 };
@@ -450,7 +477,7 @@ function DepositRow({ deposit, updating, onToggle }: DepositRowProps) {
       aria-busy={updating}
       aria-disabled={cancelled}
       accessibilityLabel={`${deposit.categoryName} ${formatKg(deposit.weightKg)}, ${value}, ${STATUS_LABEL[deposit.status]}`}
-      accessibilityHint={cancelled ? undefined : done ? 'Tandai sebagai dijadwalkan' : 'Tandai sudah disetor'}
+      accessibilityHint={cancelled ? undefined : done ? 'Tandai menunggu ditimbang' : 'Tandai sudah disetor'}
       disabled={updating || cancelled}
       onPress={onToggle}
       style={({ pressed }) => [styles.row, done && styles.rowDone, cancelled && styles.rowCancelled, pressed && styles.pressed]}>
@@ -485,6 +512,7 @@ const styles = StyleSheet.create({
   container: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xl },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, paddingBottom: 125 },
   listItems: { gap: Spacing.sm },
+  footerLoader: { paddingVertical: Spacing.lg },
   desktopContainer: { flex: 1, paddingHorizontal: Spacing.xxl },
   desktopRow: { flex: 1, flexDirection: 'row', gap: Spacing.xl },
   formColumn: { width: 400, flexGrow: 0 },
@@ -492,8 +520,8 @@ const styles = StyleSheet.create({
   sectionTitleDesktop: { marginTop: Spacing.lg },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
   headerCopy: { flex: 1 },
-  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 12, letterSpacing: 1.2 },
-  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 29 },
+  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1.2 },
+  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.hero },
   refreshButton: {
     width: 48,
     height: 48,
@@ -512,18 +540,18 @@ const styles = StyleSheet.create({
   },
   summaryItem: { flex: 1, gap: 2 },
   summaryDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: Spacing.lg, backgroundColor: 'rgba(255,255,255,0.25)' },
-  summaryLabel: { color: '#D7E6DC', fontFamily: FontFamily.medium, fontSize: 12 },
-  summaryValue: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: 18 },
+  summaryLabel: { color: Colors.onDarkMuted, fontFamily: FontFamily.medium, fontSize: FontSize.caption },
+  summaryValue: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   form: { gap: Spacing.md, marginTop: Spacing.lg, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  formTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  formTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   draftNotice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.sm, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
-  draftText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: 13 },
-  noteInput: { minHeight: 48, paddingHorizontal: Spacing.md, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, color: Colors.text, fontFamily: FontFamily.body, fontSize: 14 },
+  draftText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  noteInput: { minHeight: 48, paddingHorizontal: Spacing.md, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   photoThumb: { width: 64, height: 64, borderRadius: Radius.sm },
   photoButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: Radius.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primary },
-  photoButtonText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  fieldLabel: { color: Colors.secondaryText, fontFamily: FontFamily.medium, fontSize: 13 },
+  photoButtonText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  fieldLabel: { color: Colors.secondaryText, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   chip: {
     minHeight: 44,
@@ -537,7 +565,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   input: {
@@ -550,14 +578,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     color: Colors.text,
     fontFamily: FontFamily.body,
-    fontSize: 14,
+    fontSize: FontSize.body,
   },
-  unit: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  preview: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 13 },
+  unit: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  preview: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   inlineError: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  inlineErrorText: { flex: 1, color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
-  inlineErrorAction: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  sectionTitle: { marginTop: Spacing.xl, marginBottom: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  inlineErrorText: { flex: 1, color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  inlineErrorAction: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  sectionTitle: { marginTop: Spacing.xl, marginBottom: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   row: {
     minHeight: 72,
     flexDirection: 'row',
@@ -573,21 +601,21 @@ const styles = StyleSheet.create({
   rowCancelled: { opacity: 0.7 },
   rowIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rowCopy: { flex: 1, gap: 2 },
-  rowTitle: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  rowMeta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  rowValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  rowTitle: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  rowMeta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  rowValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: Spacing.xs,
     paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
     backgroundColor: Colors.primaryLight,
   },
   statusPillDone: { backgroundColor: Colors.primary },
   statusPillCancelled: { backgroundColor: Colors.border },
-  statusText: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 12 },
+  statusText: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
   statusTextDone: { color: Colors.surface },
   statusTextCancelled: { color: Colors.secondaryText },
   stateBox: {
@@ -600,8 +628,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.surface,
   },
-  stateTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15, textAlign: 'center' },
-  stateMessage: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  stateTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title, textAlign: 'center' },
+  stateMessage: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19, textAlign: 'center' },
   retryButton: { minWidth: 160 },
   promptIcon: {
     width: 72,
@@ -611,7 +639,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primaryLight,
   },
-  promptTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 24, textAlign: 'center' },
+  promptTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, textAlign: 'center' },
   promptButton: { minWidth: 200, marginTop: Spacing.sm },
   pressed: { opacity: 0.75 },
 });

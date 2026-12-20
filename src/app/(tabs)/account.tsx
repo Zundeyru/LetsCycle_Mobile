@@ -19,7 +19,7 @@ import { PhotoSourceModal } from '@/components/account/PhotoSourceModal';
 import { ProfileAvatar } from '@/components/account/ProfileAvatar';
 import { Card } from '@/components/common/Card';
 import { useAuth } from '@/context/AuthContext';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, Tone } from '@/constants/theme';
 import { useProfilePhoto } from '@/hooks/useProfilePhoto';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProfileService } from '@/lib/supabase/profileService';
@@ -191,26 +191,26 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xl },
-  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1.2 },
-  title: { marginTop: Spacing.sm, marginBottom: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 29 },
+  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1.2 },
+  title: { marginTop: Spacing.sm, marginBottom: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.hero },
   profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  saving: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  avatarHint: { marginTop: 4, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  removeAvatar: { marginTop: 4, color: Colors.danger, fontFamily: FontFamily.medium, fontSize: 13 },
-  profileCopy: { flex: 1, gap: 4 },
-  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  email: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  memberText: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 12 },
-  sectionTitle: { marginTop: Spacing.xxl, marginBottom: Spacing.md, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
+  saving: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  avatarHint: { marginTop: Spacing.xs, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  removeAvatar: { marginTop: Spacing.xs, color: Colors.danger, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  profileCopy: { flex: 1, gap: Spacing.xs },
+  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  email: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  member: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, marginTop: 3 },
+  memberText: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.caption },
+  sectionTitle: { marginTop: Spacing.xxl, marginBottom: Spacing.md, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   linkList: { gap: Spacing.md },
   linkCard: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg },
-  linkIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
-  linkText: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  soon: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  logout: { minHeight: 54, marginTop: Spacing.xxl, paddingHorizontal: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Radius.sm, backgroundColor: '#F8E9E6' },
-  logoutText: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
-  version: { marginTop: Spacing.xl, color: '#99A49D', fontFamily: FontFamily.body, fontSize: 12, textAlign: 'center' },
+  linkIcon: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
+  linkText: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  soon: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  logout: { minHeight: 54, marginTop: Spacing.xxl, paddingHorizontal: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Radius.sm, backgroundColor: Tone.danger.bg },
+  logoutText: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  version: { marginTop: Spacing.xl, color: Colors.textMuted, fontFamily: FontFamily.body, fontSize: FontSize.caption, textAlign: 'center' },
   pressed: { opacity: 0.75 },
 });

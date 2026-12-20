@@ -11,7 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/common/Card';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import type { RankedTps } from '@/hooks/useNearestTps';
 import { formatDistance } from '@/lib/location/distance';
 import { TPS_TYPE_LABEL } from '@/shared/types/tps';
@@ -44,8 +44,8 @@ export function TpsListItem({ point, isNearest, isSelected, isInside, onPress }:
         </View>
         <View style={styles.copy}>
           <View style={styles.badges}>
-            {isNearest && <Text style={[styles.badge, styles.badgeNearest]}>TERDEKAT</Text>}
-            {isInside && <Text style={[styles.badge, styles.badgeInside]}>KAMU DI SINI</Text>}
+            {isNearest && <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.badge, styles.badgeNearest]}>TERDEKAT</Text>}
+            {isInside && <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.badge, styles.badgeInside]}>KAMU DI SINI</Text>}
           </View>
           <Text style={styles.name}>{point.name}</Text>
           <Text style={styles.detail}>
@@ -75,12 +75,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     overflow: 'hidden',
     fontFamily: FontFamily.semiBold,
-    fontSize: 10,
+    fontSize: FontSize.caption,
   },
   badgeNearest: { backgroundColor: Colors.lime, color: Colors.forest },
   badgeInside: { backgroundColor: Colors.forest, color: Colors.surface },
-  name: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  detail: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 17 },
-  hours: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 12 },
-  distance: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  name: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  detail: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
+  hours: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.caption },
+  distance: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
 });

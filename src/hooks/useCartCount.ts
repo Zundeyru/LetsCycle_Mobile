@@ -5,13 +5,14 @@ import { useAuth } from '@/context/AuthContext';
 import { useRefreshOnForeground } from '@/hooks/useRefreshOnForeground';
 import { CartService } from '@/lib/supabase/cartService';
 import { useAppStore } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 /** Ambil ulang jumlah keranjang dari server lalu simpan di store global (badge di semua layar ikut berubah). */
 export async function refreshCartCount() {
   try {
     useAppStore.getState().setCartCount(await CartService.count());
   } catch (error) {
-    console.warn('Jumlah keranjang tidak terbaca:', error);
+    logger.warn('Jumlah keranjang tidak terbaca:', error);
   }
 }
 

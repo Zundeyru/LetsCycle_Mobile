@@ -7,7 +7,7 @@ import { Input } from '@/components/common/Input';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { ShopGate } from '@/components/shop/ShopGate';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useQuery } from '@/hooks/useQuery';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -157,18 +157,18 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.section },
-  hero: { gap: 4, padding: Spacing.xl, borderRadius: Radius.md, backgroundColor: Colors.forest },
-  heroLabel: { color: '#D7E6DC', fontFamily: FontFamily.medium, fontSize: 13 },
-  heroValue: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: 28 },
+  hero: { gap: Spacing.xs, padding: Spacing.xl, borderRadius: Radius.md, backgroundColor: Colors.forest },
+  heroLabel: { color: Colors.onDarkMuted, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  heroValue: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.hero },
   row: { flexDirection: 'row', gap: Spacing.sm },
   stat: { flex: 1, gap: 2, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  statValue: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  statLabel: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  statValue: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  statLabel: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  historyTitle: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  historyAmount: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  historyTitle: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  historyAmount: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
 });

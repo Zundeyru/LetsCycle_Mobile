@@ -9,7 +9,8 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
 import { AdminTpsService } from '@/lib/supabase/adminService';
@@ -39,8 +40,10 @@ export default function AdminTpsEditorScreen() {
   const id = Number(idParam);
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title={isNew ? 'Tambah lokasi' : 'Ubah lokasi'} fallbackHref="/admin/tps" />
       <AdminGate>{() => (isNew ? <Editor id={null} initial={EMPTY} /> : <Existing id={id} />)}</AdminGate>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -124,7 +127,7 @@ function Editor({ id, initial }: { id: number | null; initial: TpsInput }) {
             aria-checked={form.type === type}
             onPress={() => set('type', type)}
             style={[styles.chip, form.type === type && styles.chipSelected]}>
-            <Text style={[styles.chipText, form.type === type && styles.chipTextSelected]}>{type === 'tps' ? 'TPS' : 'Bank sampah'}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, form.type === type && styles.chipTextSelected]}>{type === 'tps' ? 'TPS' : 'Bank sampah'}</Text>
           </Pressable>
         ))}
       </View>
@@ -180,17 +183,17 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.section },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chips: { flexDirection: 'row', gap: Spacing.sm },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
   coords: { flexDirection: 'row', gap: Spacing.md },
   gpsButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, borderRadius: Radius.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primary },
-  gpsText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  gpsText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
 });

@@ -1,5 +1,6 @@
 import type { TpsLocationRow } from '@/shared/types/supabase';
 import type { TpsDto } from '@/shared/types/tps';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -36,7 +37,7 @@ export const TpsService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as TpsColumns[])
+    return asArray<TpsColumns>(data, 'tpsService')
       .map(toTpsDto)
       .filter((tps) => Number.isFinite(tps.latitude) && Number.isFinite(tps.longitude));
   },

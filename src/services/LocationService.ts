@@ -11,6 +11,7 @@ import { Linking } from 'react-native';
 
 import { routeUrl } from '@/lib/location/distance';
 import type { Coordinate } from '@/lib/location/distance';
+import { logger } from '@/lib/logger';
 
 /**
  * Mode pelacakan (hemat baterai):
@@ -70,7 +71,7 @@ export class LocationService {
     onError: (message: string) => void,
   ): Promise<Location.LocationSubscription> {
     return Location.watchPositionAsync(WATCH_OPTIONS[mode], onUpdate, (reason) => {
-      console.warn('Pelacakan lokasi gagal:', reason);
+      logger.warn('Pelacakan lokasi gagal:', reason);
       onError('Pelacakan lokasi terhenti. Pastikan GPS aktif.');
     });
   }
@@ -93,7 +94,7 @@ export class LocationService {
       const uniqueParts = [...new Set(parts)];
       return uniqueParts.length > 0 ? uniqueParts.join(', ') : address.region;
     } catch (error) {
-      console.warn('Nama tempat tidak tersedia:', error);
+      logger.warn('Nama tempat tidak tersedia:', error);
       return null;
     }
   }

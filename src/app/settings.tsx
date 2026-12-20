@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useResponsive } from '@/hooks/useResponsive';
 import { openAppSettings } from '@/lib/device/openSettings';
@@ -14,6 +14,7 @@ import { NotificationService } from '@/lib/supabase/notificationService';
 import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { errorMessage } from '@/shared/errors';
 import { useAppStore, type Preferences, type PushStatus } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 const RADIUS_OPTIONS: { label: string; value: number | null }[] = [
   { label: 'Ikuti TPS', value: null },
@@ -53,7 +54,7 @@ function Chips<T>({ options, value, onChange, label }: { options: { label: strin
             aria-checked={selected}
             onPress={() => onChange(option.value)}
             style={[styles.chip, selected && styles.chipSelected]}>
-            <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -96,6 +97,9 @@ export default function SettingsScreen() {
         await openAppSettings();
       }
       await registerThisDevice();
+    } catch (error) {
+      logger.warn('Notifikasi tidak dapat diaktifkan:', error);
+      showMessage('Notifikasi', 'Notifikasi belum bisa diaktifkan di perangkat ini.');
     } finally {
       setEnabling(false);
     }
@@ -207,14 +211,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.section },
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
+  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   switchRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  rowLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 18 },
+  rowLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18 },
   pushBox: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
 });

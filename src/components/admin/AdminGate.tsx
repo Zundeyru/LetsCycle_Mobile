@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import type { AppUser } from '@/shared/types/auth';
 
@@ -27,6 +27,6 @@ export function AdminGate({ children }: { children: (user: AppUser) => ReactNode
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', gap: Spacing.md, padding: Spacing.xl, marginTop: Spacing.section },
-  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 17 },
-  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, textAlign: 'center' },
+  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, textAlign: 'center' },
 });

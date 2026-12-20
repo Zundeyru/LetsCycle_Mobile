@@ -16,8 +16,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StateView } from '@/components/common/StateView';
 import { ProductCard } from '@/components/marketplace/ProductCard';
+import { IconButton } from '@/components/common/IconButton';
 import { LIST_PERFORMANCE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useCartCount } from '@/hooks/useCartCount';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -54,6 +55,7 @@ export default function MarketplaceScreen() {
 
   const openProduct = useCallback((id: number) => router.push({ pathname: '/product/[id]', params: { id: String(id) } }), []);
   const openCart = () => (user ? router.push('/cart') : requireLogin('/cart'));
+  const openWishlist = () => (user ? router.push('/wishlist') : requireLogin('/wishlist'));
 
   const header = (
     <View>
@@ -62,13 +64,14 @@ export default function MarketplaceScreen() {
           <Text style={styles.eyebrow}>PILIHAN YANG LEBIH BAIK</Text>
           <Text accessibilityRole="header" style={styles.title}>Marketplace</Text>
         </View>
+        <IconButton icon="heart-outline" accessibilityLabel="Wishlist" onPress={openWishlist} color={Colors.forest} style={styles.iconButton} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={cartCount ? `Keranjang, ${cartCount} produk` : 'Keranjang'}
           onPress={openCart}
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
           <MaterialCommunityIcons name="cart-outline" size={24} color={Colors.forest} />
-          {cartCount > 0 && <Text style={styles.badge}>{cartCount > 99 ? '99+' : cartCount}</Text>}
+          {cartCount > 0 && <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={styles.badge}>{cartCount > 99 ? '99+' : cartCount}</Text>}
         </Pressable>
       </View>
       <Text style={styles.subtitle}>Produk daur ulang dari toko-toko LetCycle. Satu akun untuk belanja dan berjualan.</Text>
@@ -107,7 +110,7 @@ export default function MarketplaceScreen() {
               aria-checked={selected}
               onPress={() => setCategoryId(category.id)}
               style={[styles.chip, selected && styles.chipSelected]}>
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
             </Pressable>
           );
         })}
@@ -169,9 +172,9 @@ const styles = StyleSheet.create({
   row: { gap: GAP, marginBottom: GAP },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   titleCopy: { flex: 1 },
-  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1.2 },
-  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 29 },
-  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20 },
+  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1.2 },
+  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.hero },
+  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 20 },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: Colors.surface },
   pressed: { opacity: 0.75 },
   badge: {
@@ -179,13 +182,13 @@ const styles = StyleSheet.create({
     top: 2,
     right: 0,
     minWidth: 20,
-    paddingHorizontal: 4,
+    paddingHorizontal: Spacing.xs,
     borderRadius: Radius.pill,
     overflow: 'hidden',
     backgroundColor: Colors.orange,
     color: Colors.surface,
     fontFamily: FontFamily.semiBold,
-    fontSize: 11,
+    fontSize: FontSize.caption,
     textAlign: 'center',
   },
   search: {
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     backgroundColor: Colors.surface,
   },
-  searchInput: { flex: 1, paddingVertical: Spacing.md, color: Colors.text, fontFamily: FontFamily.body, fontSize: 14 },
+  searchInput: { flex: 1, paddingVertical: Spacing.md, color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body },
   chips: { gap: Spacing.sm, paddingVertical: Spacing.lg },
   chip: {
     minHeight: 40,
@@ -210,10 +213,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
   emptyBox: { alignItems: 'center', gap: Spacing.sm, padding: Spacing.xl, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, textAlign: 'center' },
+  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, textAlign: 'center' },
   footer: { marginVertical: Spacing.lg },
 });

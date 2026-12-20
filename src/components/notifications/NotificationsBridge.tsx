@@ -10,6 +10,7 @@ import { listenNotificationResponses, listenNotificationsReceived } from '@/lib/
 import { NotificationService } from '@/lib/supabase/notificationService';
 import { urlFromPushData } from '@/shared/notificationRoutes';
 import { useAppStore } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 /**
  * Semua urusan notifikasi tingkat aplikasi (dipasang sekali di root layout):
@@ -33,13 +34,15 @@ export function NotificationsBridge() {
       return;
     }
     let active = true;
-    void PushDevice.permission().then((permission) => {
-      if (!active) return;
-      if (permission.status === 'granted') void registerThisDevice();
-      else if (permission.status === 'undetermined' && permission.canAskAgain && !useAppStore.getState().pushPromptSeen) {
-        setAskVisible(true);
-      }
-    });
+    PushDevice.permission()
+      .then((permission) => {
+        if (!active) return;
+        if (permission.status === 'granted') void registerThisDevice();
+        else if (permission.status === 'undetermined' && permission.canAskAgain && !useAppStore.getState().pushPromptSeen) {
+          setAskVisible(true);
+        }
+      })
+      .catch((error: unknown) => logger.warn('Izin notifikasi tidak dapat dibaca:', error));
     const stopTokenListener = PushDevice.onTokenChange(() => void registerThisDevice());
     return () => {
       active = false;
@@ -83,6 +86,8 @@ export function NotificationsBridge() {
     try {
       await PushDevice.request();
       await registerThisDevice();
+    } catch (error) {
+      logger.warn('Izin notifikasi tidak dapat diminta:', error);
     } finally {
       setAsking(false);
       setPromptSeen(true);

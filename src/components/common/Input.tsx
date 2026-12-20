@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
 
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
+
+/** Tipe ref TextInput (RN 0.88: instance komponen, bukan kelas TextInput). */
+export type TextInputRef = ComponentRef<typeof TextInput>;
 
 interface InputProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
+  /** React 19: ref diteruskan sebagai prop biasa, untuk memindah fokus ke input berikutnya. */
+  ref?: Ref<TextInputRef>;
 }
 
-export function Input({ label, error, secureTextEntry, ...props }: InputProps) {
+export function Input({ label, error, secureTextEntry, ref, ...props }: InputProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const isSecure = secureTextEntry && !isPasswordVisible;
 
@@ -18,6 +23,7 @@ export function Input({ label, error, secureTextEntry, ...props }: InputProps) {
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.field, error ? styles.errorField : undefined]}>
         <TextInput
+          ref={ref}
           style={styles.input}
           placeholderTextColor={Colors.secondaryText}
           autoCapitalize="none"
@@ -41,7 +47,7 @@ export function Input({ label, error, secureTextEntry, ...props }: InputProps) {
 
 const styles = StyleSheet.create({
   group: { gap: Spacing.sm },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   field: {
     minHeight: 54,
     flexDirection: 'row',
@@ -57,9 +63,9 @@ const styles = StyleSheet.create({
     flex: 1,
     color: Colors.text,
     fontFamily: FontFamily.body,
-    fontSize: 14,
+    fontSize: FontSize.body,
     paddingVertical: Spacing.md,
   },
-  toggle: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 11 },
+  toggle: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.caption },
 });

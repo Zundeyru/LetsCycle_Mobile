@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
-import { Input } from '@/components/common/Input';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Input, type TextInputRef } from '@/components/common/Input';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { errorMessage } from '@/shared/errors';
 import type { AddressDto, AddressInput } from '@/shared/types/marketplace';
 import { MarketplaceValidator } from '@/shared/validators/marketplaceValidator';
@@ -19,6 +19,8 @@ interface AddressFormProps {
 const LABELS = ['Rumah', 'Kantor', 'Kos'];
 
 export function AddressForm({ initial, showDefaultToggle, onSubmit, onCancel }: AddressFormProps) {
+  const phoneRef = useRef<TextInputRef>(null);
+  const addressRef = useRef<TextInputRef>(null);
   const [form, setForm] = useState<AddressInput>({
     label: initial?.label ?? 'Rumah',
     recipient: initial?.recipient ?? '',
@@ -60,13 +62,14 @@ export function AddressForm({ initial, showDefaultToggle, onSubmit, onCancel }: 
             aria-checked={form.label === label}
             onPress={() => set('label', label)}
             style={[styles.chip, form.label === label && styles.chipSelected]}>
-            <Text style={[styles.chipText, form.label === label && styles.chipTextSelected]}>{label}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, form.label === label && styles.chipTextSelected]}>{label}</Text>
           </Pressable>
         ))}
       </View>
-      <Input label="Nama penerima" value={form.recipient} onChangeText={(value) => set('recipient', value)} autoCapitalize="words" maxLength={100} />
-      <Input label="Nomor HP" value={form.phone} onChangeText={(value) => set('phone', value)} keyboardType="phone-pad" placeholder="08xx-xxxx-xxxx" maxLength={20} />
+      <Input label="Nama penerima" value={form.recipient} onChangeText={(value) => set('recipient', value)} autoCapitalize="words" maxLength={100} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => phoneRef.current?.focus()} />
+      <Input ref={phoneRef} label="Nomor HP" value={form.phone} onChangeText={(value) => set('phone', value)} keyboardType="phone-pad" placeholder="08xx-xxxx-xxxx" maxLength={20} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => addressRef.current?.focus()} />
       <Input
+        ref={addressRef}
         label="Alamat lengkap"
         value={form.fullAddress}
         onChangeText={(value) => set('fullAddress', value)}
@@ -102,13 +105,13 @@ export function AddressForm({ initial, showDefaultToggle, onSubmit, onCancel }: 
 
 const styles = StyleSheet.create({
   form: { gap: Spacing.md },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chips: { flexDirection: 'row', gap: Spacing.sm },
-  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: 999, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
 });

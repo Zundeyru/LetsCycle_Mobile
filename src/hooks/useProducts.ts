@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductService } from '@/lib/supabase/productService';
 import { errorMessage } from '@/shared/errors';
 import type { ProductSummaryDto } from '@/shared/types/marketplace';
+import { logger } from '@/lib/logger';
 
 const PAGE_SIZE = 20;
 
@@ -74,7 +75,7 @@ export function useProducts(search: string, categoryId: number | null) {
       setHasMore(result.hasMore);
       setPage((value) => value + 1);
     } catch (loadError) {
-      console.warn('Gagal memuat halaman berikutnya:', loadError);
+      logger.warn('Gagal memuat halaman berikutnya:', loadError);
     } finally {
       setLoadingMore(false);
     }

@@ -11,7 +11,7 @@
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 import type { LocationStatus } from '@/hooks/useUserLocation';
 import { openAppSettings } from '@/lib/device/openSettings';
 
@@ -76,7 +76,7 @@ export function LocationStatusMessage({ status, error, canAskAgain, onRetry }: L
 const styles = StyleSheet.create({
   loading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   container: { gap: Spacing.sm },
-  muted: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  explain: { color: Colors.text, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 20 },
-  warning: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  muted: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  explain: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 20 },
+  warning: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
 });

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdminGate } from '@/components/admin/AdminGate';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 
 type IconName = 'newspaper-variant-multiple-outline' | 'map-marker-multiple-outline' | 'account-group-outline';
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   item: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
   pressed: { opacity: 0.85 },
   icon: { width: 48, height: 48, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
-  label: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  note: { marginTop: Spacing.md, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  label: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  note: { marginTop: Spacing.md, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
 });

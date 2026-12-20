@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OrderStatusBadge } from '@/components/marketplace/OrderStatusBadge';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { formatRupiah } from '@/shared/format';
 import type { OrderDto } from '@/shared/types/marketplace';
 
@@ -58,14 +58,14 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface, boxShadow: '0px 4px 12px rgba(23, 51, 41, 0.06)' },
   pressed: { opacity: 0.85 },
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  shop: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  shop: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   thumb: { width: 56, height: 56, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   thumbImage: { width: '100%', height: '100%' },
   itemCopy: { flex: 1, gap: 2 },
-  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   bottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  code: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  total: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  code: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  total: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
 });

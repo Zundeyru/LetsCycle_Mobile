@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 
 interface SectionHeaderProps {
   title: string;
@@ -18,6 +18,6 @@ export function SectionHeader({ title, description }: SectionHeaderProps) {
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.sm, marginBottom: Spacing.xl },
-  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 23, lineHeight: 30 },
-  description: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 19 },
+  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, lineHeight: 30 },
+  description: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 19 },
 });

@@ -9,7 +9,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { OrderCard } from '@/components/marketplace/OrderCard';
 import { LIST_PERFORMANCE, PAGE_SIZE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { usePagedQuery } from '@/hooks/usePagedQuery';
 import { useRefreshOnForeground } from '@/hooks/useRefreshOnForeground';
@@ -53,7 +53,7 @@ export default function MyOrdersScreen() {
                 aria-selected={selected}
                 onPress={() => setTabKey(item.key)}
                 style={[styles.tab, selected && styles.tabSelected]}>
-                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
               </Pressable>
             );
           })}
@@ -98,9 +98,9 @@ const styles = StyleSheet.create({
   tabs: { gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   tab: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, backgroundColor: Colors.surface },
   tabSelected: { backgroundColor: Colors.forest },
-  tabText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  tabText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   tabTextSelected: { color: Colors.surface },
   list: { gap: Spacing.md, padding: Spacing.lg, paddingBottom: Spacing.section },
   empty: { alignItems: 'center', gap: Spacing.md, marginTop: Spacing.section },
-  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
 });

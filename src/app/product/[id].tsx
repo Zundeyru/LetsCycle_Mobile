@@ -1,17 +1,18 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { QtyStepper } from '@/components/marketplace/QtyStepper';
 import { StarRating } from '@/components/marketplace/StarRating';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { refreshCartCount } from '@/hooks/useCartCount';
 import { useQuery } from '@/hooks/useQuery';
@@ -21,6 +22,7 @@ import { CartService } from '@/lib/supabase/cartService';
 import { ProductService } from '@/lib/supabase/productService';
 import { WishlistService } from '@/lib/supabase/wishlistService';
 import { showMessage } from '@/lib/ui/dialogs';
+import { toast } from '@/lib/ui/toast';
 import { errorMessage } from '@/shared/errors';
 import { formatRupiah } from '@/shared/format';
 import { MarketplaceLimits } from '@/shared/validators/marketplaceValidator';
@@ -61,7 +63,7 @@ export default function ProductDetailScreen() {
       await CartService.add(id, qty);
       void refreshCartCount();
       if (mode === 'buy') router.push('/cart');
-      else showMessage('Keranjang', `${qty} produk ditambahkan ke keranjang.`);
+      else toast.success(`${qty} produk ditambahkan ke keranjang.`);
     } catch (error) {
       showMessage('Gagal menambah ke keranjang', errorMessage(error, 'Coba lagi beberapa saat lagi.'));
     } finally {
@@ -70,6 +72,14 @@ export default function ProductDetailScreen() {
   };
 
   const item = product.data;
+  // Week 14 (unexpected state): produk dihapus/diturunkan saat layar dibuka -> kembali ke daftar + toast,
+  // bukan layar buntu.
+  const unavailable = validId && product.status === 'success' && !item;
+  useEffect(() => {
+    if (!unavailable) return;
+    toast.info('Produk sudah tidak tersedia.');
+    router.replace('/(tabs)/marketplace');
+  }, [unavailable]);
   const heart = (
     <Pressable
       accessibilityRole="button"
@@ -165,9 +175,14 @@ export default function ProductDetailScreen() {
           </View>
 
           <View style={styles.shopCard}>
-            <View style={styles.shopIcon}>
-              <MaterialCommunityIcons name="storefront-outline" size={22} color={Colors.primary} />
-            </View>
+            {/* Foto profil penjual (profiles.avatar_path, terbuka untuk semua pengguna). */}
+            {item.shop.avatarUrl ? (
+              <Avatar name={item.shop.shopName} url={item.shop.avatarUrl} size={44} />
+            ) : (
+              <View style={styles.shopIcon}>
+                <MaterialCommunityIcons name="storefront-outline" size={22} color={Colors.primary} />
+              </View>
+            )}
             <View style={styles.flex}>
               <Text style={styles.shopName}>{item.shop.shopName}</Text>
               {item.shop.shopCity ? <Text style={styles.meta}>{item.shop.shopCity}</Text> : null}
@@ -186,7 +201,8 @@ export default function ProductDetailScreen() {
             summary.reviews.map((review) => (
               <View key={review.id} style={styles.review}>
                 <View style={styles.reviewTop}>
-                  <Text style={styles.reviewer}>{review.buyerName}</Text>
+                  <Avatar name={review.buyerName} url={review.buyerAvatarUrl} size={28} />
+                  <Text style={[styles.reviewer, styles.flex]}>{review.buyerName}</Text>
                   <Text style={styles.meta}>{dateFormat.format(new Date(review.createdAt))}</Text>
                 </View>
                 <StarRating value={review.rating} size={14} />
@@ -238,12 +254,12 @@ const styles = StyleSheet.create({
   dotActive: { backgroundColor: Colors.primary },
   noImage: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
   body: { padding: Spacing.xl, gap: Spacing.sm },
-  category: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1.2 },
-  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 22, lineHeight: 30 },
-  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 22 },
+  category: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1.2 },
+  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.display, lineHeight: 30 },
+  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.display },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.md },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
+  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
   shopCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -254,13 +270,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   shopIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
-  shopName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  sectionTitle: { marginTop: Spacing.lg, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  description: { color: Colors.text, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 22 },
-  review: { gap: 4, paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  reviewTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  reviewer: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  reviewText: { color: Colors.text, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20 },
+  shopName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  sectionTitle: { marginTop: Spacing.lg, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  description: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 22 },
+  review: { gap: Spacing.xs, paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  reviewTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  reviewer: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  reviewText: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 20 },
   actionBar: {
     width: '100%',
     alignSelf: 'center',
@@ -274,5 +290,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   cartButton: { width: 54, paddingHorizontal: 0 },
-  ownNote: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, textAlign: 'center' },
+  ownNote: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, textAlign: 'center' },
 });

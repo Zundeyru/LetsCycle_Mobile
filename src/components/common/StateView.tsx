@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 /** Status tampilan data dari server (pola Week 9: memuat, gagal, offline, timeout, kosong). */
 export type DataStatus = 'loading' | 'checking' | 'retrying' | 'success' | 'error' | 'empty' | 'offline' | 'timeout';
@@ -101,13 +101,13 @@ const styles = StyleSheet.create({
   title: {
     color: Colors.forest,
     fontFamily: FontFamily.semiBold,
-    fontSize: 14,
+    fontSize: FontSize.body,
     textAlign: 'center',
   },
   message: {
     color: Colors.secondaryText,
     fontFamily: FontFamily.body,
-    fontSize: 13,
+    fontSize: FontSize.small,
     lineHeight: 18,
     textAlign: 'center',
   },

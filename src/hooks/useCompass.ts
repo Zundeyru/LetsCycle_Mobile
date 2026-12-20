@@ -2,6 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { Magnetometer } from 'expo-sensors';
 import { useCallback, useState } from 'react';
 
+import { logger } from '@/lib/logger';
+
 export type CompassStatus = 'checking' | 'unavailable' | 'denied' | 'ready';
 
 const UPDATE_INTERVAL_MS = 100;
@@ -55,7 +57,7 @@ export function useCompass() {
 
       // Bila sensor gagal dipasang, tampilkan "tidak tersedia" alih-alih membuat aplikasi crash.
       start().catch((error: unknown) => {
-        console.warn('Sensor kompas tidak tersedia:', error);
+        logger.warn('Sensor kompas tidak tersedia:', error);
         if (!cancelled) setStatus('unavailable');
       });
       return () => {

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/shared/errors';
 import type { ShopInput } from '@/shared/types/shop';
 import { ShopValidator } from '@/shared/validators/shopValidator';
@@ -64,5 +64,5 @@ export function ShopForm({ initial, submitLabel, onSubmit }: ShopFormProps) {
 
 const styles = StyleSheet.create({
   form: { gap: Spacing.md },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
 });

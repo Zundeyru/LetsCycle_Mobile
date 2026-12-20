@@ -1,18 +1,20 @@
 import type { OrderDto } from '@/shared/types/marketplace';
-import type { OrderItemRow, OrderRow, OrderStatus } from '@/shared/types/supabase';
+import { StorageBuckets, type OrderItemRow, type OrderRow, type OrderStatus } from '@/shared/types/supabase';
 import { MarketplaceValidator } from '@/shared/validators/marketplaceValidator';
+import { asArray } from '@/shared/errors';
 
+import { publicUrl } from './authService';
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
 import { productImageUrl } from './productService';
 
 /** Pesanan + nama toko + item. FK ke profiles ada dua (pembeli & penjual), jadi nama FK disebut. */
 export const ORDER_COLUMNS =
-  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, seller:profiles!orders_seller_id_fkey(shop_name), buyer:profiles!orders_buyer_id_fkey(full_name), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
+  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, seller:profiles!orders_seller_id_fkey(shop_name, avatar_path), buyer:profiles!orders_buyer_id_fkey(full_name, avatar_path), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
 
 export type OrderWithRelations = Omit<OrderRow, 'updated_at'> & {
-  seller: { shop_name: string | null } | null;
-  buyer: { full_name: string } | null;
+  seller: { shop_name: string | null; avatar_path: string | null } | null;
+  buyer: { full_name: string; avatar_path: string | null } | null;
   order_items: Omit<OrderItemRow, 'order_id'>[];
 };
 
@@ -24,6 +26,8 @@ export function toOrderDto(row: OrderWithRelations): OrderDto {
     buyerId: row.buyer_id,
     sellerId: row.seller_id,
     buyerName: row.buyer?.full_name ?? 'Pembeli',
+    buyerAvatarUrl: publicUrl(StorageBuckets.avatars, row.buyer?.avatar_path ?? null),
+    sellerAvatarUrl: publicUrl(StorageBuckets.avatars, row.seller?.avatar_path ?? null),
     status: row.status,
     subtotal: row.subtotal,
     shippingFee: row.shipping_fee,
@@ -89,8 +93,21 @@ export const OrderService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    const rows = data as unknown as OrderWithRelations[];
+    const rows = asArray<OrderWithRelations>(data, 'orderService');
     return { items: rows.slice(0, pageSize).map(toOrderDto), hasMore: rows.length > pageSize };
+  },
+
+  /** Jumlah pesanan aktif milik pembeli (badge "Pesanan Saya" di Beranda). */
+  async countAsBuyer(userId: string, statuses: OrderStatus[], signal?: AbortSignal): Promise<number> {
+    let query = supabase
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('buyer_id', userId)
+      .in('status', statuses);
+    if (signal) query = query.abortSignal(signal);
+    const { count, error } = await query;
+    if (error) throw translateDatabaseError(error);
+    return count ?? 0;
   },
 
   /** Jumlah pesanan per status untuk ringkasan Toko Saya. */
@@ -116,7 +133,7 @@ export const OrderService = {
   async checkout(addressId: number): Promise<{ id: number; code: string }[]> {
     const { data, error } = await supabase.rpc('checkout', { p_address_id: addressId });
     if (error) throw translateDatabaseError(error);
-    return (data as Pick<OrderRow, 'id' | 'code'>[]).map((order) => ({ id: order.id, code: order.code }));
+    return asArray<Pick<OrderRow, 'id' | 'code'>>(data, 'orderService').map((order) => ({ id: order.id, code: order.code }));
   },
 
   /** Pembayaran disimulasikan (sama dengan web): unpaid -> paid. */
@@ -137,7 +154,7 @@ export const OrderService = {
   async reviewedProductIds(orderId: number): Promise<number[]> {
     const { data, error } = await supabase.from('reviews').select('product_id').eq('order_id', orderId);
     if (error) throw translateDatabaseError(error);
-    return (data as { product_id: number }[]).map((row) => row.product_id);
+    return asArray<{ product_id: number }>(data, 'orderService').map((row) => row.product_id);
   },
 
   async review(orderId: number, productId: number, rating: number, comment: string): Promise<void> {

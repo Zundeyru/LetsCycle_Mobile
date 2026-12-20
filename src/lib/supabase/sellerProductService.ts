@@ -1,6 +1,8 @@
 import type { EditableProduct, ProductFormValues, ProductPhoto, SellerProductDto } from '@/shared/types/shop';
 import { StorageBuckets, type ProductRow } from '@/shared/types/supabase';
 import { ShopValidator } from '@/shared/validators/shopValidator';
+import { logger } from '@/lib/logger';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -44,7 +46,7 @@ async function savePhotos(userId: string, productId: number, photos: ProductPhot
     if (mainError) throw translateDatabaseError(mainError);
 
     const removed = previousPaths.filter((path) => !paths.includes(path));
-    await StorageService.remove(BUCKET, removed).catch((error: unknown) => console.warn('Foto lama tidak terhapus:', error));
+    await StorageService.remove(BUCKET, removed).catch((error: unknown) => logger.warn('Foto lama tidak terhapus:', error));
   } catch (error) {
     await StorageService.remove(BUCKET, uploaded).catch(() => undefined);
     throw error;
@@ -92,7 +94,7 @@ export const SellerProductService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    const rows = data as unknown as SellerRow[];
+    const rows = asArray<SellerRow>(data, 'sellerProductService');
     return { items: rows.slice(0, pageSize).map(toSellerProduct), hasMore: rows.length > pageSize };
   },
 
@@ -191,6 +193,6 @@ export const SellerProductService = {
     const { error } = await supabase.from('products').delete().eq('id', product.id);
     if (error) throw translateDatabaseError(error);
     const paths = [...new Set([...(images ?? []).map((row: { path: string }) => row.path), main?.image_path].filter((path): path is string => !!path))];
-    await StorageService.remove(BUCKET, paths).catch((removeError: unknown) => console.warn('Foto produk tidak terhapus:', removeError));
+    await StorageService.remove(BUCKET, paths).catch((removeError: unknown) => logger.warn('Foto produk tidak terhapus:', removeError));
   },
 };

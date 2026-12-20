@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 interface ScreenHeaderProps {
   title: string;
@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
   pressed: { backgroundColor: Colors.primaryLight },
-  title: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 18 },
+  title: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   placeholder: { width: 44 },
 });

@@ -21,11 +21,3 @@ export interface NewsInput {
   publish: boolean;
 }
 
-export interface ImpactStats {
-  completedKg: number;
-  completedValue: number;
-  completedCount: number;
-  activeProducts: number;
-  activeShops: number;
-  activeTps: number;
-}

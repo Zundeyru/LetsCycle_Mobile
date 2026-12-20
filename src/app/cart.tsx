@@ -10,7 +10,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { QtyStepper } from '@/components/marketplace/QtyStepper';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useQuery } from '@/hooks/useQuery';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
@@ -189,19 +189,19 @@ const styles = StyleSheet.create({
   padded: { padding: Spacing.xl },
   loading: { marginTop: Spacing.section },
   empty: { alignItems: 'center', gap: Spacing.lg, marginTop: Spacing.section },
-  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 17 },
+  emptyTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   group: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  shopName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  shopName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   item: { flexDirection: 'row', gap: Spacing.md },
   thumb: { width: 76, height: 76, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   thumbImage: { width: '100%', height: '100%' },
-  itemBody: { flex: 1, gap: 4 },
-  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  itemPrice: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  problem: { color: Colors.danger, fontFamily: FontFamily.medium, fontSize: 13 },
-  itemActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  itemBody: { flex: 1, gap: Spacing.xs },
+  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  itemPrice: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  problem: { color: Colors.danger, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  itemActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.xs },
   removeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   summary: {
     width: '100%',
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
-  summaryLabel: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  summaryValue: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
-  totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 18 },
+  summaryLabel: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  summaryValue: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
 });

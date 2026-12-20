@@ -11,7 +11,8 @@
 
 // 1.1 IMPORT SECTION
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,7 +26,7 @@ import { TpsDetailCard } from '@/components/location/TpsDetailCard';
 import { TpsListItem } from '@/components/location/TpsListItem';
 import { TpsMap } from '@/components/location/TpsMap';
 import type { TpsMapHandle } from '@/components/location/tpsMapProps';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useGeofence } from '@/hooks/useGeofence';
 import { useNearestTps } from '@/hooks/useNearestTps';
 import type { RankedTps } from '@/hooks/useNearestTps';
@@ -52,6 +53,28 @@ export default function LocationScreen() {
   /** Posisi peta di dalam ScrollView, untuk menggulir ke peta saat item daftar ditekan. */
   const rowY = useRef(0);
   const mapY = useRef(0);
+
+  // `?tpsId=&t=` dari Beranda (ketuk baris TPS terdekat): pilih TPS itu setelah daftar dimuat.
+  // `t` selalu baru, jadi mengetuk TPS yang sama dua kali tetap memilihnya lagi.
+  const { tpsId: tpsParam, t: tapId } = useLocalSearchParams<{ tpsId?: string; t?: string }>();
+  const requestKey = tpsParam ? `${tpsParam}-${tapId ?? ''}` : null;
+  const [handledKey, setHandledKey] = useState<string | null>(null);
+  const requestedPoint = tps.points.find((point) => String(point.id) === tpsParam) ?? null;
+  if (requestKey && requestKey !== handledKey && requestedPoint) {
+    setHandledKey(requestKey);
+    setSelectedId(requestedPoint.id);
+    setRouteError('');
+  }
+  useEffect(() => {
+    if (!handledKey || !requestedPoint) return;
+    // Tunggu tata letak peta selesai sebelum menggulir dan memusatkan peta.
+    const timer = setTimeout(() => {
+      mapRef.current?.focusOn(requestedPoint);
+      scrollRef.current?.scrollTo({ y: rowY.current + mapY.current, animated: true });
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat permintaan baru diterima
+  }, [handledKey]);
 
   // 2.2 FUNCTION
   function selectPoint(id: number) {
@@ -215,8 +238,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   positionHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  positionTitle: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  live: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 12 },
+  positionTitle: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  live: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.caption },
   map: { height: 280, marginTop: Spacing.xl },
   mapDesktop: { height: 460, marginTop: Spacing.xl },
   myLocation: {
@@ -232,17 +255,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     elevation: 4,
   },
-  myLocationText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  myLocationText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
   block: { marginTop: Spacing.lg },
-  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
   retry: { marginTop: Spacing.sm },
-  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1.2 },
-  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 29 },
-  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20 },
+  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1.2 },
+  title: { marginTop: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.hero },
+  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 20 },
   listHeading: { marginTop: Spacing.xl, marginBottom: Spacing.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  listTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  count: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
+  listTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  count: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
   list: { gap: Spacing.md },
-  note: { marginTop: Spacing.lg, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 18 },
+  note: { marginTop: Spacing.lg, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18 },
 });

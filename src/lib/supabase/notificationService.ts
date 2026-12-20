@@ -1,6 +1,7 @@
 import { notificationTarget } from '@/shared/notificationRoutes';
 import type { NotificationDto, PushPrefs } from '@/shared/types/notifications';
 import type { NotificationRow } from '@/shared/types/supabase';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -32,7 +33,7 @@ export const NotificationService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    const rows = data as NotificationRow[];
+    const rows = asArray<NotificationRow>(data, 'notificationService');
     return { items: rows.slice(0, pageSize).map(toDto), hasMore: rows.length > pageSize };
   },
 

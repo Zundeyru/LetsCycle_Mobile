@@ -1,135 +1,95 @@
 # LetCycle Mobile
 
-Aplikasi mobile LetCycle dibuat dengan Expo, React Native, TypeScript, dan Expo Router. Backend autentikasi berjalan sebagai Expo Router API routes di project yang sama.
+Aplikasi mobile LetCycle (Expo SDK 58, React Native, TypeScript, Expo Router) untuk mencatat setoran sampah,
+menemukan TPS/bank sampah terdekat, dan berjual-beli produk daur ulang. Backend-nya **Supabase yang sama dengan
+LetCycle Web**, jadi akun, produk, pesanan, setoran, berita, dan TPS tersinkron di kedua platform.
 
 ## Menjalankan aplikasi
 
 ```bash
 npm install
-npx expo start
+npx expo start          # dev server; tekan a (Android), i (iOS), w (web)
+npx tsc --noEmit        # typecheck
+npx expo lint           # lint
 ```
 
-`npx expo start` sekaligus menjalankan API di `/api/*`. Di perangkat/emulator, request relatif (`/api/...`) otomatis diarahkan ke dev server.
+Konfigurasi dibaca otomatis sesuai mode (lihat `.env.example`):
 
-Halaman Home dapat dibuka tanpa akun. Location masih berisi data contoh, Marketplace memuat produk dari Fake Store API dan menyediakan state loading/error/offline serta retry, sedangkan Account meminta pengguna masuk.
+| File | Dipakai saat |
+|---|---|
+| `.env.development` | `npx expo start` |
+| `.env.production` | `npx expo export` dan build EAS (preview APK / production AAB) |
+
+Isinya hanya URL Supabase + publishable key (publik, dilindungi RLS) + `EXPO_PUBLIC_APP_ENV`. **Jangan** menaruh
+`service_role` atau secret apa pun di file `EXPO_PUBLIC_*` — isinya tertanam di aplikasi dan bisa dibaca siapa pun.
+
+Expo Go cukup untuk sebagian besar fitur. Push notification jarak jauh di Android membutuhkan development build
+(`npx eas-cli@latest build --profile development --platform android`).
+
+## Fitur
+
+- **Beranda**: dasbor kontribusi (setoran selesai), menu cepat, setoran terakhir, TPS terdekat (jarak + jam buka),
+  harga sampah, berita. Tiap bagian dimuat paralel dan punya keadaan memuat/kosong/gagal sendiri.
+- **Setoran**: catat setoran (kategori, berat, TPS, foto bukti), draf tersimpan, riwayat berhalaman.
+- **Lokasi**: peta TPS, GPS, urutan jarak, geofence + notifikasi lokal, kompas.
+- **Marketplace & Toko Saya**: satu akun untuk membeli dan berjualan (tanpa tombol ganti mode).
+- **Notifikasi**, **Akun**, **Panel Admin** (berita, TPS, pengguna — khusus admin).
 
 ## Struktur folder
 
 ```
 src/
-  app/                 Route (layar) Expo Router
-    api/               Backend: endpoint REST (+api.ts)
-  server/              Kode khusus server — HANYA di-import dari +api.ts
-    config.ts          Konfigurasi (TTL sesi, rate limit, iterasi hash)
-    container.ts       Merakit service + repository
-    db/                Database file JSON (pengembangan)
-    repositories/      Akses data user & sesi (bisa diganti DB lain)
-    security/          Hash password, util kripto, rate limiter
-    services/          Logika bisnis autentikasi
-    http/              Helper respons, header keamanan, cookie, body parser
-  shared/              Dipakai client & server: tipe, error, validator
-  lib/
-    api/               HTTP client + AuthApi
-    storage/           Penyimpanan token (SecureStore / cookie di web)
-  context/             React context (AuthContext)
-  components/ constants/
+  app/          Layar (Expo Router). (tabs)/ = 5 tab bawah; _layout.tsx = navigator, guard, ErrorBoundary
+  components/   Komponen per fitur; common/ = komponen bersama (Button, StatusChip, EmptyState, ...)
+  constants/    theme.ts (design token), env.ts, listPerformance.ts, images.ts
+  context/      AuthContext (sesi & profil)
+  hooks/        useHomeDashboard, useDeposits, usePagedQuery, useResponsive, useUserLocation, ...
+  lib/          supabase/ (layanan data), notifications/, location/, logger.ts, ui/ (toast, dialog)
+  services/     LocationService, ProfilePhotoService
+  shared/       tipe, validator, galat (classifyError), format Rupiah/kg
+  store/        Zustand (preferensi, draf, badge) + persist AsyncStorage
+supabase/
+  migrations/   SQL tambahan untuk mobile (dijalankan di Supabase SQL Editor)
+  functions/    Edge Function send-push (Deno)
+docs/           dokumentasi per minggu (lihat di bawah)
 ```
 
-## API
+## Build & rilis (EAS)
 
-| Method | Endpoint             | Keterangan                          |
-| ------ | -------------------- | ----------------------------------- |
-| GET    | `/api/health`        | Cek server hidup                    |
-| POST   | `/api/auth/register` | `{ name, email, password, confirmation }` |
-| POST   | `/api/auth/login`    | `{ email, password }`               |
-| POST   | `/api/auth/logout`   | Mencabut sesi                       |
-| GET    | `/api/auth/me`       | Data user dari sesi aktif           |
-| GET    | `/api/photos`        | Daftar foto milik user (terbaru dulu) |
-| POST   | `/api/photos`        | Upload foto, `multipart/form-data` field `photo` (JPG/PNG/WebP, maks 5 MB) |
-| GET    | `/api/photos/:id`    | Isi gambar — hanya pemiliknya       |
-| DELETE | `/api/photos/:id`    | Hapus foto — hanya pemiliknya       |
+| Profil | Hasil | Untuk |
+|---|---|---|
+| `development` | APK + dev client | uji fitur native (push, sensor) |
+| `preview` | APK | dipasang langsung di HP (QA) |
+| `production` | AAB | Play Store (**tidak disubmit** dalam tugas ini) |
 
-| GET    | `/api/profile/avatar` | Foto profil user yang login        |
-| PUT    | `/api/profile/avatar` | Ganti foto profil, `multipart/form-data` field `photo` (maks 10x / 15 menit) |
-| DELETE | `/api/profile/avatar` | Hapus foto profil                  |
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --profile preview --platform android
+```
 
-Data user (`/api/auth/me`, login, register) berisi `avatarUrl` (atau `null`).
+### Versi
 
-Semua endpoint `/api/photos` dan `/api/profile` butuh sesi login (header `Authorization: Bearer <token>` atau cookie sesi).
+- Application ID / Bundle ID: `com.letcycle.mobile` (tidak bisa diganti setelah rilis).
+- `version` (1.0.0) dinaikkan manual: patch = perbaikan bug, minor = fitur baru, major = perubahan besar.
+- Nomor build (`versionCode` / `buildNumber`) dikelola EAS di server (`appVersionSource: "remote"`) dan naik
+  otomatis tiap build `production` — jangan diubah manual. Detail: [docs/release-notes.md](docs/release-notes.md).
 
-Sukses mengembalikan JSON data; gagal mengembalikan `{ "error": { "code", "message" } }` dengan status 400/401/409/413/429/500.
+## Keamanan (ringkas)
 
-## Tampilan responsif (HP, tablet, desktop/Mac)
+- Data dilindungi **Row Level Security** Supabase (diuji dengan dua akun).
+- Sesi disimpan di **SecureStore** (Keychain/Keystore); AsyncStorage hanya untuk data non-rahasia.
+- Hanya endpoint HTTPS; build production menolak URL non-HTTPS.
+- Log production hanya galat yang sudah disamarkan (`src/lib/logger.ts`); izin Android yang tidak dipakai diblokir.
+- Rincian & bukti: [docs/security-review.md](docs/security-review.md).
 
-`src/hooks/useResponsive.ts` membaca lebar layar (`useWindowDimensions`, ikut berubah saat jendela browser diubah
-ukurannya atau perangkat diputar) dengan tiga ukuran:
+## Dokumentasi
 
-| Ukuran | Lebar | Tata letak |
-| --- | --- | --- |
-| HP | < 768 px | Satu kolom, tab bar mengambang di bawah |
-| Tablet | ≥ 768 px | Grid 3–4 kolom, beberapa section berdampingan |
-| Desktop / laptop / Mac (web) | ≥ 1024 px | Sidebar navigasi di kiri (`SideNav`), konten sampai 1120 px, Setoran & Lokasi dua kolom |
-
-Orientasi di `app.json` adalah `default`, jadi tablet/iPad juga bisa dipakai landscape. Di desktop/Mac aplikasi
-dibuka sebagai web: `npx expo start` lalu tekan `w`.
-
-## Week 8: Catatan Setoran Async (tab Setoran)
-
-Tab **Setoran** mencatat setoran sampah user (kategori + berat) dan menghitung estimasi uang dari harga per kg.
-Data disimpan di backend LetsCycle sendiri (butuh login), diakses dengan `fetch` + `async/await`:
-
-| Endpoint | Keterangan |
-| --- | --- |
-| `GET /api/deposits` | Daftar setoran milik user |
-| `POST /api/deposits` | `{ categoryId, weightKg, note? }` → status awal `scheduled` (maks 30x / 15 menit) |
-| `PATCH /api/deposits/:id` | `{ status: "scheduled" \| "completed" }` |
-
-| Fitur wajib Week 8 | Implementasi |
-| --- | --- |
-| Tampilkan data API | `GET` di dalam `useEffect` (dependency `[]`, cleanup `AbortController`) |
-| Loading indicator | `ActivityIndicator` + "Memuat riwayat setoran..." |
-| Tambah data | form kategori + berat → `POST` |
-| Ubah status | ketuk baris → `PATCH` (optimistic update, dikembalikan bila gagal) |
-| Error handling | `try/catch`, validasi input, pesan lewat `Alert` + tombol Coba Lagi |
-| Refresh data | tombol muat ulang dan tarik-untuk-refresh (`RefreshControl`) |
-
-Kode: `src/app/(tabs)/deposits.tsx` (UI), `src/hooks/useDeposits.ts` (state & logika), `src/lib/api/depositsApi.ts`
-(request), `src/server/services/DepositService.ts` (backend). Harga per kg ada di `src/shared/wasteCategories.ts`, dipakai
-bersama oleh Home, form setoran, dan server (estimasi dihitung di server agar tidak bisa dimanipulasi).
-
-## Week 12: State management & lifecycle
-
-- **Auth & profil** tetap memakai **Context API** (`src/context/AuthContext.tsx`).
-- **Store global** memakai **Zustand** (`src/store/appStore.ts`), bukan Context kedua, karena: komponen hanya
-  berlangganan potongan state yang dipakai (badge keranjang berubah tidak me-render ulang seluruh aplikasi),
-  middleware `persist` + AsyncStorage sudah menangani penyimpanan & hydration, dan store bisa dibaca di luar
-  komponen (logout, efek notifikasi). Isinya: jumlah keranjang, notifikasi belum dibaca, preferensi, draf
-  Setoran & Tambah Produk, filter Marketplace. **Tidak ada mode pembeli/penjual** — satu akun belanja dan
-  mengelola toko lewat menu Toko Saya.
-- Token/sesi **tidak** pernah masuk AsyncStorage (supabase-js menyimpannya di SecureStore).
-- Rincian daftar state, cakupan, dan cara demo: [docs/week12-state.md](docs/week12-state.md).
-
-## Keamanan
-
-- **Password** di-hash di server dengan PBKDF2-HMAC-SHA256 (600.000 iterasi, salt acak 16 byte), dibandingkan secara waktu-konstan. Login dengan email tak terdaftar tetap menjalankan hash agar waktu respons tidak membocorkan email.
-- **Sesi** memakai token acak 256-bit. Server hanya menyimpan hash SHA-256 token, berlaku 30 hari, dan dicabut saat logout.
-- **Penyimpanan token**: iOS/Android memakai `expo-secure-store` (Keychain/Keystore). Web memakai cookie `HttpOnly; SameSite=Strict` (ditambah `Secure` di HTTPS) sehingga token tidak bisa dibaca JavaScript.
-- **Rate limit**: login 5x per email & 20x per IP, register 10x per IP, per 15 menit (respons 429 + `Retry-After`).
-- **Validasi input** di server (client hanya untuk umpan balik cepat), batas ukuran body 10 KB, wajib `Content-Type: application/json` (menahan CSRF dari form).
-- **Upload foto**: jenis file dicek dari isi (magic bytes), bukan nama/Content-Type kiriman client; ukuran dibatasi saat body dibaca; nama file dibuat server (UUID) sehingga tidak bisa path traversal; maks 100 foto per user dan 30 upload per 15 menit. Foto milik user lain selalu dijawab 404 agar ID-nya tidak bisa ditebak.
-- **Header keamanan**: `Cache-Control: no-store`, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, HSTS di HTTPS. Detail error internal hanya dicatat di log server.
-
-## Database & produksi
-
-Data disimpan di `.data/db.json` dan file foto di `.data/uploads/` (di-ignore git; lokasi bisa diganti lewat env `DATA_DIR`). Ini cocok untuk pengembangan dan server Node dengan disk permanen.
-
-Sebelum rilis:
-
-1. Ganti `UserRepository`/`SessionRepository` di `src/server/repositories` dengan database sungguhan (Postgres, Turso, dsb.) — cukup implementasikan interface di `repositories/types.ts` lalu rakit di `container.ts`. EAS Hosting tidak menyediakan filesystem permanen. File foto juga perlu dipindah ke object storage (S3, Cloudflare R2, dsb.) dengan mengganti `LocalPhotoStorage` (interface `IPhotoFileStorage`).
-2. Rate limiter berada di memori; untuk banyak instance pindahkan ke penyimpanan bersama (Redis/KV).
-3. Deploy: `npx expo export -p web` lalu `npx eas-cli@latest deploy`.
-4. Set `origin` di plugin `expo-router` pada `app.json` (atau env `EXPO_PUBLIC_API_URL`) ke URL HTTPS server agar aplikasi native memanggil API produksi.
-
-## Catatan tampilan
-
-Font Playfair Display dan Poppins dimuat melalui paket Google Fonts Expo. Ilustrasi hutan dan kegiatan pada Home adalah placeholder vektor lokal yang dibuat dengan komponen native; ganti dengan foto aset lokal saat aset final tersedia.
+| Dokumen | Isi |
+|---|---|
+| [docs/week11-push.md](docs/week11-push.md) | Setup push notification (FCM, Edge Function, migrasi) |
+| [docs/week12-state.md](docs/week12-state.md) | State management & lifecycle |
+| [docs/performance.md](docs/performance.md) | Week 13: pengukuran performa & memori + uji ulang |
+| [docs/ui-guidelines.md](docs/ui-guidelines.md) | Week 14: design token, komponen, responsif |
+| [docs/security-review.md](docs/security-review.md) | Week 14: review keamanan |
+| [docs/qa-checklist.md](docs/qa-checklist.md) | Week 14: QA otomatis (web) & manual (HP) |
+| [docs/release-notes.md](docs/release-notes.md) | Week 14: versi, build, aturan versioning |

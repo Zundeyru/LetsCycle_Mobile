@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { LIST_PERFORMANCE, PAGE_SIZE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { usePagedQuery } from '@/hooks/usePagedQuery';
 import { useRefreshOnForeground } from '@/hooks/useRefreshOnForeground';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
@@ -19,6 +19,7 @@ import { errorMessage } from '@/shared/errors';
 import type { NotificationCategory } from '@/shared/notificationRoutes';
 import type { NotificationDto } from '@/shared/types/notifications';
 import { useAppStore } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 const ICON: Record<NotificationCategory, 'package-variant-closed' | 'scale-balance' | 'newspaper-variant-outline'> = {
   orders: 'package-variant-closed',
@@ -73,7 +74,7 @@ export default function NotificationsScreen() {
       setItems((previous) => previous.map((row) => (row.id === item.id ? { ...row, read: true } : row)));
       NotificationService.markRead(item.id)
         .then(refreshUnreadCount)
-        .catch((markError: unknown) => console.warn('Gagal menandai dibaca:', markError));
+        .catch((markError: unknown) => logger.warn('Gagal menandai dibaca:', markError));
     }
     let url = item.url;
     // Notifikasi lama dari web hanya membawa kode pesanan: cari detailnya.
@@ -158,12 +159,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
   unread: { backgroundColor: Colors.primaryLight },
   pressed: { opacity: 0.85 },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
-  title: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
+  icon: { width: 40, height: 40, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
+  title: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
   titleUnread: { fontFamily: FontFamily.semiBold, color: Colors.forest },
-  body: { color: Colors.text, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
-  time: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  body: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
+  time: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   dot: { width: 10, height: 10, marginTop: 6, borderRadius: 5, backgroundColor: Colors.orange },
   empty: { alignItems: 'center', gap: Spacing.md, marginTop: Spacing.section },
-  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14 },
+  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body },
 });

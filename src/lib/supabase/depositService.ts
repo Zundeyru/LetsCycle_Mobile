@@ -1,5 +1,6 @@
 import type { CreateDepositRequest, DepositDto, DepositStatus } from '@/shared/types/deposits';
 import { StorageBuckets, type DepositRow, type WasteCategoryRow } from '@/shared/types/supabase';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -34,13 +35,59 @@ function toDepositDto(row: DepositWithRelations): DepositDto {
  * RLS memastikan user hanya membaca/mengubah setoran miliknya; estimasi nilai dihitung trigger.
  */
 export const DepositService = {
-  /** GET: daftar setoran milik user (terbaru dulu). `signal` membatalkan request saat layar ditutup. */
-  async list(signal?: AbortSignal): Promise<DepositDto[]> {
-    let query = supabase.from('deposits').select(DEPOSIT_COLUMNS).order('created_at', { ascending: false }).limit(200);
+  /**
+   * GET per halaman (Week 13: pagination, bukan memuat semua riwayat sekaligus).
+   * Mengambil pageSize + 1 baris untuk mengetahui apakah masih ada halaman berikutnya.
+   */
+  async page(page: number, pageSize: number, signal?: AbortSignal): Promise<{ items: DepositDto[]; hasMore: boolean }> {
+    const from = page * pageSize;
+    let query = supabase
+      .from('deposits')
+      .select(DEPOSIT_COLUMNS)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize);
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as unknown as DepositWithRelations[]).map(toDepositDto);
+    const rows = asArray<DepositWithRelations>(data, 'depositService');
+    return { items: rows.slice(0, pageSize).map(toDepositDto), hasMore: rows.length > pageSize };
+  },
+
+  /** Setoran terbaru milik user (kartu "Setoran terakhir" di Beranda). */
+  async latest(userId: string, signal?: AbortSignal): Promise<DepositDto | null> {
+    let query = supabase
+      .from('deposits')
+      .select(DEPOSIT_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (signal) query = query.abortSignal(signal);
+    const { data, error } = await query;
+    if (error) throw translateDatabaseError(error);
+    const row = asArray<DepositWithRelations>(data, 'depositService')[0];
+    return row ? toDepositDto(row) : null;
+  },
+
+  /** Ringkasan kontribusi: hanya setoran berstatus `completed` yang dihitung. */
+  async completedSummary(
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<{ totalKg: number; count: number; totalValue: number }> {
+    let query = supabase
+      .from('deposits')
+      .select('weight_kg, estimated_value')
+      .eq('user_id', userId)
+      .eq('status', 'completed');
+    if (signal) query = query.abortSignal(signal);
+    const { data, error } = await query;
+    if (error) throw translateDatabaseError(error);
+    const rows = asArray<Pick<DepositRow, 'weight_kg' | 'estimated_value'>>(data, 'depositService');
+    return {
+      totalKg: rows.reduce((sum, row) => sum + Number(row.weight_kg), 0),
+      count: rows.length,
+      totalValue: rows.reduce((sum, row) => sum + Number(row.estimated_value), 0),
+    };
   },
 
   /**

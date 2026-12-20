@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { newsDate } from '@/components/news/NewsCard';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
 import { NewsService } from '@/lib/supabase/newsService';
@@ -57,8 +57,8 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.xl, gap: Spacing.md, paddingBottom: Spacing.section },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: Radius.md },
-  date: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 13 },
-  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 26, lineHeight: 34 },
-  excerpt: { color: Colors.secondaryText, fontFamily: FontFamily.medium, fontSize: 15, lineHeight: 23 },
-  content: { color: Colors.text, fontFamily: FontFamily.body, fontSize: 15, lineHeight: 25 },
+  date: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, lineHeight: 34 },
+  excerpt: { color: Colors.secondaryText, fontFamily: FontFamily.medium, fontSize: FontSize.title, lineHeight: 23 },
+  content: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.title, lineHeight: 25 },
 });

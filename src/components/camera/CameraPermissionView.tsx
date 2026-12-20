@@ -12,7 +12,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { openAppSettings } from '@/lib/device/openSettings';
 
 interface CameraPermissionViewProps {
@@ -65,7 +65,7 @@ export function CameraPermissionView({
 
 // 1.3 STYLESHEET SECTION
 const styles = StyleSheet.create({
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 11, textAlign: 'center' },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.caption, textAlign: 'center' },
   container: {
     flex: 1,
     alignItems: 'center',
@@ -82,12 +82,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primaryLight,
   },
-  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 24, textAlign: 'center' },
+  title: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, textAlign: 'center' },
   description: {
     maxWidth: 320,
     color: Colors.secondaryText,
     fontFamily: FontFamily.body,
-    fontSize: 12,
+    fontSize: FontSize.caption,
     lineHeight: 19,
     textAlign: 'center',
   },

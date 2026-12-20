@@ -8,7 +8,7 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useAuth } from '@/context/AuthContext';
 import { errorMessage } from '@/shared/errors';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 export default function LoginScreen() {
   const { login, sessionMessage, clearSessionMessage } = useAuth();
@@ -107,17 +107,17 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.md, paddingBottom: Spacing.xxl },
   back: { width: 44, height: 44, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginTop: Spacing.lg, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
-  noticeText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 19 },
+  noticeText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: FontSize.small, lineHeight: 19 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: Spacing.section },
   brandIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
-  brandName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 17 },
-  title: { marginTop: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 32, lineHeight: 41 },
-  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14 },
+  brandName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  title: { marginTop: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.hero, lineHeight: 41 },
+  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body },
   form: { gap: Spacing.lg, marginTop: Spacing.xxl },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
   submit: { marginTop: Spacing.sm },
   registerPrompt: { flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: Spacing.xl },
-  promptText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
-  registerLink: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  note: { marginTop: 'auto', paddingTop: Spacing.section, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, textAlign: 'center' },
+  promptText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  registerLink: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  note: { marginTop: 'auto', paddingTop: Spacing.section, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, textAlign: 'center' },
 });

@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -13,6 +14,13 @@ function projectId(): string | null {
   const fromConfig = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
   return fromConfig ?? Constants.easConfig?.projectId ?? null;
 }
+
+/**
+ * Expo Go Android (SDK 53+) tidak punya push jarak jauh: addPushTokenListener & getDevicePushTokenAsync
+ * langsung MELEMPAR error (layar merah). Di sana fungsi push dilewati; notifikasi lokal (geofence) tetap jalan.
+ * Push sungguhan diuji lewat development build (`eas build --profile development`).
+ */
+const remotePushBlocked = Platform.OS === 'android' && isRunningInExpoGo();
 
 export const PushDevice = {
   isSupported: true,
@@ -32,6 +40,9 @@ export const PushDevice = {
 
   /** Expo push token perangkat ini. Melempar AuthError berbahasa Indonesia bila tidak didukung. */
   async token(): Promise<string> {
+    if (remotePushBlocked) {
+      throw new AuthError('Push tidak tersedia di Expo Go Android. Gunakan development build untuk menguji push.', 'VALIDATION');
+    }
     if (!Device.isDevice) throw new AuthError('Push notification butuh perangkat fisik (bukan emulator/simulator).', 'VALIDATION');
     const id = projectId();
     if (!id) throw new AuthError('projectId EAS belum diatur. Jalankan "npx eas-cli@latest init" lalu buat development build.', 'VALIDATION');
@@ -53,6 +64,7 @@ export const PushDevice = {
 
   /** Token bisa berubah (mis. data aplikasi dihapus); daftarkan ulang bila itu terjadi. */
   onTokenChange(listener: () => void) {
+    if (remotePushBlocked) return () => undefined;
     const subscription = Notifications.addPushTokenListener(() => listener());
     return () => subscription.remove();
   },

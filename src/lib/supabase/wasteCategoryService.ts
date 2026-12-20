@@ -1,5 +1,6 @@
 import type { WasteCategoryRow } from '@/shared/types/supabase';
 import type { WasteCategoryDto } from '@/shared/types/wasteCategories';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -21,6 +22,6 @@ export const WasteCategoryService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as WasteCategoryRow[]).map(toWasteCategoryDto);
+    return asArray<WasteCategoryRow>(data, 'wasteCategoryService').map(toWasteCategoryDto);
   },
 };

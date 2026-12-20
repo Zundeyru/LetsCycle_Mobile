@@ -8,7 +8,7 @@ import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { LIST_PERFORMANCE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, Tone, MAX_FONT_SCALE } from '@/constants/theme';
 import { useQuery } from '@/hooks/useQuery';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -60,7 +60,7 @@ function TpsList() {
                 {TPS_TYPE_LABEL[item.type]} · {item.address}, {item.city}
               </Text>
             </View>
-            {!item.isActive && <Text style={styles.badge}>Nonaktif</Text>}
+            {!item.isActive && <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={styles.badge}>Nonaktif</Text>}
           </Pressable>
         )}
         ListEmptyComponent={<Text style={styles.empty}>Belum ada lokasi.</Text>}
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
   inactive: { opacity: 0.6 },
   pressed: { opacity: 0.85 },
-  title: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', backgroundColor: '#EEEEEE', color: '#5E5E5E', fontFamily: FontFamily.semiBold, fontSize: 12 },
-  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, textAlign: 'center', marginTop: Spacing.xl },
+  title: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', backgroundColor: Tone.draft.bg, color: Tone.draft.fg, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
+  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, textAlign: 'center', marginTop: Spacing.xl },
   footer: { padding: Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
 });

@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PhotoSourceModal } from '@/components/account/PhotoSourceModal';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { openAppSettings } from '@/lib/device/openSettings';
 import { pickFromLibrary, takePhoto, type PickPhotosResult } from '@/lib/media/pickPhotos';
 import type { ProductPhoto } from '@/shared/types/shop';
 import { ShopLimits } from '@/shared/validators/shopValidator';
+import { logger } from '@/lib/logger';
 
 interface ProductPhotosFieldProps {
   photos: ProductPhoto[];
@@ -43,7 +44,7 @@ export function ProductPhotosField({ photos, onChange, disabled }: ProductPhotos
     try {
       handle(await action());
     } catch (pickError) {
-      console.warn('Foto tidak dapat dipilih:', pickError);
+      logger.warn('Foto tidak dapat dipilih:', pickError);
       setError('Kamera/galeri tidak dapat dibuka. Coba lagi.');
     }
   };
@@ -113,15 +114,15 @@ export function ProductPhotosField({ photos, onChange, disabled }: ProductPhotos
 const TILE = 104;
 const styles = StyleSheet.create({
   field: { gap: Spacing.sm },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   row: { gap: Spacing.sm },
   tile: { width: TILE, height: TILE, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   image: { width: '100%', height: '100%' },
-  main: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 2, backgroundColor: Colors.forest, color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: 11, textAlign: 'center' },
+  main: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 2, backgroundColor: Colors.forest, color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, textAlign: 'center' },
   makeMain: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 28, justifyContent: 'center', backgroundColor: 'rgba(23,74,74,0.75)' },
-  makeMainText: { color: Colors.surface, fontFamily: FontFamily.medium, fontSize: 11, textAlign: 'center' },
+  makeMainText: { color: Colors.surface, fontFamily: FontFamily.medium, fontSize: FontSize.caption, textAlign: 'center' },
   remove: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' },
-  add: { alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primary, backgroundColor: Colors.surface },
-  addText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  add: { alignItems: 'center', justifyContent: 'center', gap: Spacing.xs, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primary, backgroundColor: Colors.surface },
+  addText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
 });

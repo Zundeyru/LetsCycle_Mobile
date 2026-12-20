@@ -1,4 +1,4 @@
-import { AuthError, isAuthError, type AuthErrorCode } from '@/shared/errors';
+import { AuthError, ERROR_MESSAGES, isAuthError, type AuthErrorCode } from '@/shared/errors';
 
 /**
  * Menerjemahkan galat supabase-js menjadi AuthError berbahasa Indonesia.
@@ -36,12 +36,13 @@ function isNetworkError(error: SupabaseLikeError | null | undefined): boolean {
   return (
     error?.name === 'AuthRetryableFetchError' ||
     error?.name === 'TypeError' ||
-    /failed to fetch|network request failed|networkerror|load failed|aborted/i.test(String(error?.message ?? ''))
+    error?.name === 'TimeoutError' ||
+    /failed to fetch|network request failed|networkerror|load failed|aborted|timeout/i.test(String(error?.message ?? ''))
   );
 }
 
 function networkError(cause: unknown): AuthError {
-  return new AuthError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.', 'NETWORK', { cause });
+  return new AuthError(ERROR_MESSAGES.network, 'NETWORK', { cause });
 }
 
 /** Galat dari supabase.auth.* */
@@ -91,7 +92,7 @@ export function translateDatabaseError(error: unknown): AuthError {
     case '28000':
       return new AuthError(SESSION_EXPIRED_MESSAGE, 'UNAUTHORIZED', { cause: error });
     default:
-      return new AuthError('Data tidak dapat diproses. Coba lagi beberapa saat lagi.', 'SERVER', { cause: error });
+      return new AuthError(ERROR_MESSAGES.server, 'SERVER', { cause: error });
   }
 }
 

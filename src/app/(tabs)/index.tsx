@@ -3,93 +3,163 @@
  * 1.1 IMPORT SECTION
  * 1.2 EXPORT DEFAULT FUNCTION
  *     2.1 STATE
+ *     2.2 FUNCTION
  *     2.4 MAIN RENDER
  * 1.3 STYLESHEET SECTION
  */
 
 // 1.1 IMPORT SECTION
-import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useIsFocused, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CtaBanner } from '@/components/home/CtaBanner';
-import { FeatureList } from '@/components/home/FeatureList';
-import { HomeFooter } from '@/components/home/HomeFooter';
+import { ContributionCard } from '@/components/home/ContributionCard';
 import { HomeHeader } from '@/components/home/HomeHeader';
-import { Hero } from '@/components/home/Hero';
-import { ImpactStats } from '@/components/home/ImpactStats';
-import { NewsSection } from '@/components/home/NewsSection';
-import { WasteCategoryGrid } from '@/components/home/WasteCategoryGrid';
-import { WhyItMatters } from '@/components/home/WhyItMatters';
+import { LastDepositCard } from '@/components/home/LastDepositCard';
+import { NearbyTpsCard } from '@/components/home/NearbyTpsCard';
+import { NewsPreviewCard } from '@/components/home/NewsPreviewCard';
+import { QuickActions, type QuickAction } from '@/components/home/QuickActions';
+import { WastePriceCard } from '@/components/home/WastePriceCard';
 import { GeofenceBanner } from '@/components/location/GeofenceBanner';
-import { LocationCard } from '@/components/location/LocationCard';
 import { Colors, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useGeofence } from '@/hooks/useGeofence';
-import { useNearestTps } from '@/hooks/useNearestTps';
+import { useHomeDashboard } from '@/hooks/useHomeDashboard';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useShake } from '@/hooks/useShake';
-import { useTpsLocations } from '@/hooks/useTpsLocations';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { openDepositForm } from '@/lib/navigation/depositForm';
+import { openDepositForm, openNewDepositForm } from '@/lib/navigation/depositForm';
+import { requireLogin } from '@/lib/navigation/returnTo';
+
+/** Lebar maksimum isi Beranda (tablet: tetap satu kolom di tengah). */
+const MAX_WIDTH = 520;
 
 // 1.2 EXPORT DEFAULT FUNCTION
+/** Beranda = dasbor personal: kontribusi, menu cepat, setoran terakhir, TPS terdekat, harga, berita. */
 export default function HomeScreen() {
   // 2.1 STATE
-  // Beranda: akurasi seimbang (hemat baterai); berhenti otomatis saat pindah tab / app ke background.
-  const userLocation = useUserLocation('balanced');
-  const tps = useTpsLocations();
-  const { nearest } = useNearestTps(userLocation.coordinate, tps.points);
-  const geofence = useGeofence(userLocation.coordinate, tps.points);
+  const { user } = useAuth();
+  const isGuest = !user;
+  const isFocused = useIsFocused();
+  const { bottomInset } = useResponsive();
+  // Akurasi seimbang (hemat baterai). Hanya MENGECEK izin, tidak memunculkan dialog saat Beranda dibuka.
+  const location = useUserLocation('balanced');
+  // Diurai per bagian (bukan satu objek utuh): callback hanya bergantung pada `retry` yang stabil,
+  // jadi React Compiler tidak merender ulang kartu yang datanya tetap saat posisi GPS berubah (Week 13).
+  const {
+    summary,
+    lastDeposit,
+    nearbyTps,
+    allTps,
+    prices,
+    latestNews,
+    activeOrders,
+    unreadCount,
+    refreshing,
+    refresh,
+    retry,
+  } = useHomeDashboard(location.coordinate);
+  const geofence = useGeofence(location.coordinate, allTps);
   const activeTps = geofence.activeTps;
-  // Goyangkan ponsel untuk langsung membuka kamera (potret sampah).
+  // Week 7: goyangkan ponsel untuk langsung membuka kamera (foto sampah untuk setoran).
   useShake(() => router.push('/camera'));
-  const { isDesktop, isTablet, contentMaxWidth, bottomInset } = useResponsive();
+
+  // 2.2 FUNCTION
+  /** Menu yang butuh akun: tamu diarahkan ke login lalu kembali ke tujuan. */
+  const openPrivate = (path: string) => (user ? router.push(path as Href) : requireLogin(path));
+
+  const enableLocation = () => {
+    if (location.status === 'denied' && !location.canAskAgain) void Linking.openSettings();
+    else void location.refresh();
+  };
+
+  const actions: QuickAction[] = [
+    { label: 'Pesanan Saya', icon: 'package-variant-closed', badge: activeOrders, onPress: () => openPrivate('/orders') },
+    // /shop menampilkan form "Buka Toko" bila toko belum dibuka.
+    { label: 'Toko Saya', icon: 'storefront-outline', onPress: () => openPrivate('/shop') },
+    { label: 'Wishlist', icon: 'heart-outline', onPress: () => openPrivate('/wishlist') },
+    { label: 'Panduan Pilah', icon: 'book-open-variant', onPress: () => router.push('/guide') },
+  ];
+
+  const neverDeposited = lastDeposit.status === 'success' && lastDeposit.data === null;
 
   // 2.4 MAIN RENDER
   return (
-    <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-        {/* Header selebar layar. Desktop: logo & akun sudah ada di sidebar, jadi header tidak ditampilkan dobel. */}
-        {!isDesktop && <HomeHeader />}
-        <View style={[styles.content, { maxWidth: contentMaxWidth }]}>
-          <Hero />
-          <View style={[styles.sections, isTablet && styles.sectionsWide]}>
-            {activeTps && (
-              <GeofenceBanner
-                tps={activeTps}
-                onDeposit={() => openDepositForm(activeTps.id)}
-                onDismiss={geofence.dismiss}
-              />
-            )}
-            <LocationCard {...userLocation} nearest={nearest} />
-            <WhyItMatters />
-            <ImpactStats />
-            {/* Tablet/desktop: dua section berdampingan agar layar lebar tidak kosong di sisi kanan. */}
-            <View style={[styles.group, isTablet && styles.row]}>
-              <View style={styles.cell}>
-                <FeatureList />
-              </View>
-              <View style={styles.cell}>
-                <CtaBanner />
-              </View>
-            </View>
-            <WasteCategoryGrid />
-            <NewsSection />
-          </View>
-          <HomeFooter />
+    <View style={styles.screen}>
+      {/* Status bar terang di atas header gelap, hanya selama Beranda aktif. */}
+      {isFocused && <StatusBar style="light" />}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: bottomInset }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            colors={[Colors.primary]}
+            tintColor={Colors.surface}
+            progressBackgroundColor={Colors.surface}
+          />
+        }>
+        <HomeHeader
+          name={user?.name ?? null}
+          unreadCount={unreadCount}
+          maxWidth={MAX_WIDTH}
+          onPressAvatar={() => router.navigate('/(tabs)/account')}
+          onPressNotifications={() => router.push('/notifications')}
+        />
+        <View style={styles.content}>
+          <ContributionCard
+            isGuest={isGuest}
+            summary={summary}
+            neverDeposited={neverDeposited}
+            onRecord={openNewDepositForm}
+            onLogin={() => router.push('/(auth)/login')}
+            onRetry={() => retry('summary')}
+          />
+
+          {activeTps && (
+            <GeofenceBanner tps={activeTps} onDeposit={() => openDepositForm(activeTps.id)} onDismiss={geofence.dismiss} />
+          )}
+
+          <QuickActions actions={actions} />
+
+          {!isGuest && (
+            <LastDepositCard
+              deposit={lastDeposit}
+              onOpenHistory={() => router.navigate('/(tabs)/deposits')}
+              onRetry={() => retry('lastDeposit')}
+            />
+          )}
+
+          <NearbyTpsCard
+            tps={nearbyTps}
+            needsLocation={location.status === 'prompt' || location.status === 'denied'}
+            onEnableLocation={enableLocation}
+            onOpenMap={() => router.navigate('/(tabs)/location')}
+            onOpenTps={(id) => router.navigate({ pathname: '/(tabs)/location', params: { tpsId: String(id), t: String(Date.now()) } })}
+            onRetry={() => retry('tps')}
+          />
+
+          <WastePriceCard
+            prices={prices}
+            onSeeAll={() => router.push('/guide')}
+            onRetry={() => retry('prices')}
+          />
+
+          <NewsPreviewCard
+            news={latestNews}
+            onSeeAll={() => router.push('/news')}
+            onOpen={(id) => router.push({ pathname: '/news/[id]', params: { id: String(id) } })}
+            onRetry={() => retry('latestNews')}
+          />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 // 1.3 STYLESHEET SECTION
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Colors.background },
-  content: { width: '100%', alignSelf: 'center' },
-  sections: { paddingHorizontal: Spacing.xl, paddingTop: Spacing.section, gap: Spacing.section },
-  sectionsWide: { paddingHorizontal: Spacing.xxl },
-  group: { gap: Spacing.section },
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: Spacing.xl },
-  cell: { flex: 1 },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  content: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: Spacing.lg, gap: 18 },
 });

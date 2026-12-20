@@ -1,5 +1,6 @@
 import type { CartItemDto } from '@/shared/types/marketplace';
 import { MarketplaceLimits, MarketplaceValidator } from '@/shared/validators/marketplaceValidator';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -18,7 +19,7 @@ function toCartItem(row: CartRow): CartItemDto {
       stock: 0,
       status: 'taken_down',
       imageUrl: null,
-      shop: { sellerId: '', shopName: 'Tidak tersedia', shopCity: null },
+      shop: { sellerId: '', shopName: 'Tidak tersedia', shopCity: null, avatarUrl: null },
     };
   }
   const product = toProductSummary(row.products);
@@ -44,7 +45,7 @@ export const CartService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as unknown as CartRow[]).map(toCartItem);
+    return asArray<CartRow>(data, 'cartService').map(toCartItem);
   },
 
   async count(): Promise<number> {

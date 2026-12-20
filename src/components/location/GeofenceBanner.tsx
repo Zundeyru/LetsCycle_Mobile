@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import type { TpsDto } from '@/shared/types/tps';
 
 interface GeofenceBannerProps {
@@ -39,8 +39,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.forest,
   },
   copy: { flex: 1, gap: Spacing.xs },
-  title: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  body: { color: Colors.surface, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19, opacity: 0.9 },
+  title: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  body: { color: Colors.surface, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19, opacity: 0.9 },
   action: {
     alignSelf: 'flex-start',
     marginTop: Spacing.xs,
@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: Colors.lime,
   },
-  actionText: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  actionText: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
 });

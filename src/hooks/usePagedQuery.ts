@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '@/shared/errors';
+import { logger } from '@/lib/logger';
 
 export interface Page<T> {
   items: T[];
@@ -58,7 +59,7 @@ export function usePagedQuery<T extends { id: number | string }>(
         setStatus('success');
       } catch (loadError) {
         if (controller.signal.aborted) return;
-        console.warn(`Gagal memuat ${key}:`, loadError);
+        logger.warn(`Gagal memuat ${key}:`, loadError);
         setError(errorMessage(loadError, fallbackError));
         // Muat ulang diam-diam yang gagal tidak menghapus data yang sudah tampil.
         setStatus((previous) => (previous === 'success' ? previous : 'error'));
@@ -84,7 +85,7 @@ export function usePagedQuery<T extends { id: number | string }>(
       setHasMore(result.hasMore);
       setPage((value) => value + 1);
     } catch (moreError) {
-      console.warn('Halaman berikutnya gagal dimuat:', moreError);
+      logger.warn('Halaman berikutnya gagal dimuat:', moreError);
     } finally {
       setLoadingMore(false);
     }

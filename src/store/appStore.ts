@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 import type { ProductFormValues } from '@/shared/types/shop';
+import { logger } from '@/lib/logger';
 
 /**
  * Store global aplikasi (Week 12) dengan Zustand.
@@ -29,6 +30,11 @@ export interface DepositDraft {
   weightText: string;
   tpsLocationId: number | null;
   note: string;
+}
+
+/** Objek biasa (bukan null/array) — untuk memvalidasi data dari AsyncStorage. */
+function isRecord(value: unknown): value is Record<string, any> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export interface MarketplaceFilter {
@@ -131,16 +137,28 @@ export const useAppStore = create<AppStore>()(
         pushPromptSeen: state.pushPromptSeen,
       }),
       // Data lama tanpa field baru tetap valid: gabungkan dengan nilai default.
+      // Week 14: data tersimpan yang RUSAK (mis. diubah manual / versi lama) dikembalikan ke nilai bawaan,
+      // bukan membuat layar crash berulang (terbukti: marketplaceFilter = null -> Marketplace crash).
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<AppStore>;
+        const saved = (isRecord(persisted) ? persisted : {}) as Partial<AppStore>;
+        const filter = saved.marketplaceFilter;
+        const validFilter =
+          isRecord(filter) && typeof filter.search === 'string' && (filter.categoryId === null || typeof filter.categoryId === 'number');
         return {
           ...current,
-          ...saved,
-          preferences: { ...DEFAULT_PREFERENCES, ...saved.preferences, notify: { ...DEFAULT_PREFERENCES.notify, ...saved.preferences?.notify } },
+          preferences: {
+            ...DEFAULT_PREFERENCES,
+            ...(isRecord(saved.preferences) ? saved.preferences : {}),
+            notify: { ...DEFAULT_PREFERENCES.notify, ...(isRecord(saved.preferences?.notify) ? saved.preferences.notify : {}) },
+          },
+          depositDrafts: isRecord(saved.depositDrafts) ? saved.depositDrafts : current.depositDrafts,
+          productDrafts: isRecord(saved.productDrafts) ? saved.productDrafts : current.productDrafts,
+          marketplaceFilter: validFilter ? (filter as MarketplaceFilter) : current.marketplaceFilter,
+          pushPromptSeen: typeof saved.pushPromptSeen === 'boolean' ? saved.pushPromptSeen : current.pushPromptSeen,
         };
       },
       onRehydrateStorage: () => (_state, error) => {
-        if (error) console.warn('Data tersimpan tidak terbaca, memakai bawaan:', error);
+        if (error) logger.warn('Data tersimpan tidak terbaca, memakai bawaan:', error);
         useAppStore.setState({ hydrated: true });
       },
     },

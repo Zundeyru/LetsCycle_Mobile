@@ -11,7 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { TpsMapProps } from '@/components/location/tpsMapProps';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 // 1.2 EXPORT FUNCTION
 /** Versi web: react-native-maps tidak mendukung web. Android/iOS memakai TpsMap.native.tsx. */
@@ -35,5 +35,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     backgroundColor: Colors.primaryLight,
   },
-  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, textAlign: 'center' },
+  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, textAlign: 'center' },
 });

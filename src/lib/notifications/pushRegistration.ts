@@ -3,6 +3,7 @@ import { NotificationService } from '@/lib/supabase/notificationService';
 import { errorMessage } from '@/shared/errors';
 import type { PushPrefs } from '@/shared/types/notifications';
 import { useAppStore, type PushStatus } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 export function currentPushPrefs(): PushPrefs {
   const { notify } = useAppStore.getState().preferences;
@@ -20,7 +21,15 @@ export async function registerThisDevice(): Promise<PushStatus> {
     setStatus(status);
     return status;
   }
-  const permission = await PushDevice.permission();
+  let permission;
+  try {
+    permission = await PushDevice.permission();
+  } catch (error) {
+    logger.warn('Izin notifikasi tidak dapat dibaca:', error);
+    const status: PushStatus = { state: 'error', reason: errorMessage(error, 'Izin notifikasi tidak dapat dibaca di perangkat ini.') };
+    setStatus(status);
+    return status;
+  }
   if (permission.status !== 'granted') {
     const status: PushStatus = { state: 'denied' };
     setStatus(status);
@@ -40,7 +49,7 @@ export async function registerThisDevice(): Promise<PushStatus> {
     setStatus(status);
     return status;
   } catch (error) {
-    console.warn('Token push gagal didaftarkan:', error);
+    logger.warn('Token push gagal didaftarkan:', error);
     const status: PushStatus = { state: 'error', reason: errorMessage(error, 'Perangkat belum bisa didaftarkan untuk push.') };
     setStatus(status);
     return status;
@@ -54,7 +63,7 @@ export async function unregisterThisDevice(): Promise<void> {
   try {
     await NotificationService.unregisterToken(status.token);
   } catch (error) {
-    console.warn('Token push tidak terhapus:', error);
+    logger.warn('Token push tidak terhapus:', error);
   }
 }
 
@@ -65,7 +74,7 @@ export async function syncPushPrefs(): Promise<void> {
   try {
     await NotificationService.setPrefs(status.token, currentPushPrefs());
   } catch (error) {
-    console.warn('Preferensi push gagal disimpan:', error);
+    logger.warn('Preferensi push gagal disimpan:', error);
   }
 }
 
@@ -73,6 +82,6 @@ export async function refreshUnreadCount(): Promise<void> {
   try {
     useAppStore.getState().setUnreadCount(await NotificationService.unreadCount());
   } catch (error) {
-    console.warn('Jumlah notifikasi belum dibaca tidak terbaca:', error);
+    logger.warn('Jumlah notifikasi belum dibaca tidak terbaca:', error);
   }
 }

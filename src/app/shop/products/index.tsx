@@ -1,16 +1,18 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { StateView } from '@/components/common/StateView';
+import { ErrorState } from '@/components/common/ErrorState';
 import { ShopGate } from '@/components/shop/ShopGate';
+import { StatusChip } from '@/components/common/StatusChip';
+import { EmptyState } from '@/components/common/EmptyState';
 import { LIST_PERFORMANCE, PAGE_SIZE } from '@/constants/listPerformance';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, type ToneName } from '@/constants/theme';
 import { usePagedQuery } from '@/hooks/usePagedQuery';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -19,23 +21,24 @@ import { formatRupiah } from '@/shared/format';
 import type { SellerProductDto } from '@/shared/types/shop';
 import type { ProductStatus } from '@/shared/types/supabase';
 
-const STATUS: Record<ProductStatus, { label: string; bg: string; fg: string }> = {
-  active: { label: 'Aktif', bg: Colors.primaryLight, fg: Colors.primary },
-  draft: { label: 'Draf', bg: '#EEEEEE', fg: '#5E5E5E' },
-  out_of_stock: { label: 'Stok habis', bg: '#FCEBDD', fg: '#A3541D' },
-  taken_down: { label: 'Diturunkan admin', bg: '#F8E9E6', fg: Colors.danger },
+const STATUS: Record<ProductStatus, { label: string; tone: ToneName }> = {
+  active: { label: 'Aktif', tone: 'success' },
+  draft: { label: 'Draf', tone: 'draft' },
+  out_of_stock: { label: 'Stok habis', tone: 'warning' },
+  taken_down: { label: 'Diturunkan admin', tone: 'danger' },
 };
 
 const openEditor = (id: number | 'new') => router.push({ pathname: '/shop/products/[id]', params: { id: String(id) } });
 
-function Row({ product }: { product: SellerProductDto }) {
+/** Kartu grid produk (Week 14: 2 kolom di HP, 3 di tablet, sama dengan Marketplace). */
+function Card({ product, width }: { product: SellerProductDto; width: DimensionValue }) {
   const status = STATUS[product.status];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${product.name}, ${formatRupiah(product.price)}, stok ${product.stock}, ${status.label}. Ubah produk`}
       onPress={() => openEditor(product.id)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}>
       <View style={styles.thumb}>
         {product.imageUrl ? (
           <Image cachePolicy="memory-disk" placeholder={IMAGE_PLACEHOLDER} source={product.imageUrl} style={styles.thumbImage} contentFit="cover" recyclingKey={String(product.id)} />
@@ -48,15 +51,15 @@ function Row({ product }: { product: SellerProductDto }) {
           {product.name}
         </Text>
         <Text style={styles.price}>{formatRupiah(product.price)}</Text>
-        <View style={styles.metaRow}>
-          <Text style={[styles.badge, { backgroundColor: status.bg, color: status.fg }]}>{status.label}</Text>
-          <Text style={styles.meta}>Stok {product.stock}</Text>
-        </View>
+        <StatusChip label={status.label} tone={status.tone} />
+        <Text style={styles.meta}>Stok {product.stock}</Text>
         {product.status === 'taken_down' && product.takedownReason ? (
           <Text style={styles.takedown}>Alasan: {product.takedownReason}</Text>
         ) : null}
       </View>
-      <MaterialCommunityIcons name="pencil-outline" size={20} color={Colors.secondaryText} />
+      <View style={styles.editBadge}>
+        <MaterialCommunityIcons name="pencil-outline" size={18} color={Colors.primaryDark} />
+      </View>
     </Pressable>
   );
 }
@@ -74,6 +77,7 @@ export default function SellerProductsScreen() {
 }
 
 function ProductList({ userId, maxWidth }: { userId: string; maxWidth: number }) {
+  const { gridColumns, gridItemWidth } = useResponsive();
   const products = usePagedQuery(
     `seller-products-${userId}`,
     (page, signal) => SellerProductService.page(userId, page, PAGE_SIZE, signal),
@@ -86,7 +90,7 @@ function ProductList({ userId, maxWidth }: { userId: string; maxWidth: number })
   if (products.status === 'error') {
     return (
       <View style={styles.padded}>
-        <StateView status="error" message={products.error} onRetry={products.retry} />
+        <ErrorState message={products.error} onRetry={products.retry} />
       </View>
     );
   }
@@ -98,14 +102,19 @@ function ProductList({ userId, maxWidth }: { userId: string; maxWidth: number })
         onEndReached={() => void products.loadMore()}
         ListFooterComponent={products.loadingMore ? <ActivityIndicator color={Colors.primary} /> : undefined}
         refreshControl={<RefreshControl refreshing={products.refreshing} tintColor={Colors.primary} onRefresh={products.refresh} />}
+        key={`grid-${gridColumns}`}
+        numColumns={gridColumns}
+        columnWrapperStyle={styles.gridRow}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <Row product={item} />}
+        renderItem={({ item }) => <Card product={item} width={gridItemWidth(gridColumns)} />}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <MaterialCommunityIcons name="package-variant" size={44} color={Colors.primary} />
-            <Text style={styles.emptyText}>Belum ada produk. Tambahkan produk pertamamu.</Text>
-          </View>
+          <EmptyState
+            icon="package-variant"
+            title="Belum ada produk"
+            message="Tambahkan produk daur ulang pertamamu agar tampil di Marketplace."
+            action={{ label: 'Tambah Produk', onPress: () => openEditor('new') }}
+          />
         }
       />
       <View style={styles.footer}>
@@ -120,19 +129,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, width: '100%', alignSelf: 'center' },
   padded: { padding: Spacing.xl },
   loading: { marginTop: Spacing.section },
-  flex: { flex: 1, gap: 3 },
+  flex: { gap: Spacing.xs, paddingHorizontal: Spacing.xs, paddingBottom: Spacing.xs },
   list: { gap: Spacing.md, padding: Spacing.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
+  gridRow: { gap: Spacing.md },
+  card: { gap: Spacing.xs, padding: Spacing.sm, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  editBadge: { position: 'absolute', top: Spacing.md, right: Spacing.md, width: 32, height: 32, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
   pressed: { opacity: 0.85 },
-  thumb: { width: 72, height: 72, borderRadius: Radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
+  thumb: { width: '100%', aspectRatio: 1, marginBottom: Spacing.xs, borderRadius: Radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
   thumbImage: { width: '100%', height: '100%' },
-  name: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', fontFamily: FontFamily.semiBold, fontSize: 11 },
-  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  takedown: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 12 },
-  empty: { alignItems: 'center', gap: Spacing.md, padding: Spacing.xl },
-  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, textAlign: 'center' },
+  name: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  takedown: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   footer: { padding: Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '@/shared/errors';
+import { logger } from '@/lib/logger';
 
 export type QueryStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -41,7 +42,7 @@ export function useQuery<T>(key: string | null, load: (signal: AbortSignal) => P
         setStatus('success');
       } catch (loadError) {
         if (controller.signal.aborted) return;
-        console.warn(`Gagal memuat ${key}:`, loadError);
+        logger.warn(`Gagal memuat ${key}:`, loadError);
         setError(errorMessage(loadError, fallbackError));
         setStatus('error');
       }

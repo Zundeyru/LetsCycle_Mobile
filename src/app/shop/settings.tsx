@@ -7,7 +7,8 @@ import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { ShopForm } from '@/components/shop/ShopForm';
 import { ShopGate } from '@/components/shop/ShopGate';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ShopService } from '@/lib/supabase/shopService';
@@ -21,6 +22,7 @@ export default function ShopSettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title="Pengaturan Toko" fallbackHref="/shop" />
       <ShopGate>
         {(user) => (
@@ -65,6 +67,7 @@ export default function ShopSettingsScreen() {
           </ScrollView>
         )}
       </ShopGate>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -73,6 +76,6 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20 },
+  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 20 },
 });

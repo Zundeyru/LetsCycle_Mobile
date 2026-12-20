@@ -2,6 +2,7 @@ import type { AdminTpsDto, AdminUserDto, TpsInput } from '@/shared/types/admin';
 import type { NewsDetailDto, NewsInput, NewsSummaryDto } from '@/shared/types/news';
 import { StorageBuckets, type NewsRow, type TpsLocationRow } from '@/shared/types/supabase';
 import { AdminValidator, slugify } from '@/shared/validators/adminValidator';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -18,7 +19,7 @@ export const AdminNewsService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as Parameters<typeof toNewsSummary>[0][]).map(toNewsSummary);
+    return asArray<Parameters<typeof toNewsSummary>[0]>(data, 'adminService').map(toNewsSummary);
   },
 
   async get(id: number, signal?: AbortSignal): Promise<NewsDetailDto | null> {
@@ -67,7 +68,7 @@ export const AdminTpsService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as Pick<TpsLocationRow, 'id' | 'name' | 'type' | 'address' | 'city' | 'is_active'>[]).map((row) => ({
+    return asArray<Pick<TpsLocationRow, 'id' | 'name' | 'type' | 'address' | 'city' | 'is_active'>>(data, 'adminService').map((row) => ({
       id: row.id,
       name: row.name,
       type: row.type,

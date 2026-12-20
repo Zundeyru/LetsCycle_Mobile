@@ -8,7 +8,8 @@ import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { AddressForm } from '@/components/marketplace/AddressForm';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -63,6 +64,7 @@ export default function CheckoutScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title="Checkout" fallbackHref="/cart" />
       {loading ? (
         <ActivityIndicator size="large" color={Colors.primary} style={styles.loading} />
@@ -166,6 +168,7 @@ export default function CheckoutScreen() {
           </View>
         </>
       )}
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -178,20 +181,20 @@ const styles = StyleSheet.create({
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  cardTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   addressList: { gap: Spacing.sm },
   address: { flexDirection: 'row', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border },
   addressSelected: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
-  addressTitle: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  addressText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  addressTitle: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  addressText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
-  lineName: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: 14 },
-  lineValue: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
+  lineName: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body },
+  lineValue: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
   divider: { height: 1, backgroundColor: Colors.border },
-  totalLabel: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 18 },
-  note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 18 },
+  totalLabel: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
+  note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18 },
   footer: { width: '100%', alignSelf: 'center', gap: Spacing.sm, padding: Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
-  error: { color: Colors.danger, fontFamily: FontFamily.medium, fontSize: 13 },
+  error: { color: Colors.danger, fontFamily: FontFamily.medium, fontSize: FontSize.small },
 });

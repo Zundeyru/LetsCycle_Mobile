@@ -12,6 +12,8 @@ export interface ShopSummary {
   sellerId: string;
   shopName: string;
   shopCity: string | null;
+  /** Foto profil penjual (publik), null bila belum ada. */
+  avatarUrl: string | null;
 }
 
 export interface ProductSummaryDto {
@@ -40,6 +42,8 @@ export interface ReviewDto {
   comment: string;
   createdAt: string;
   buyerName: string;
+  /** Foto profil penulis ulasan (publik). */
+  buyerAvatarUrl: string | null;
 }
 
 export interface ReviewSummary {
@@ -86,6 +90,9 @@ export interface OrderDto {
   buyerId: string | null;
   sellerId: string | null;
   buyerName: string;
+  /** Foto profil pembeli & penjual (publik), untuk lawan transaksi di detail pesanan. */
+  buyerAvatarUrl: string | null;
+  sellerAvatarUrl: string | null;
   status: OrderStatus;
   subtotal: number;
   shippingFee: number;

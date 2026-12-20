@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { logger } from '@/lib/logger';
+
 /** Channel Android. Push dari server memakai channelId sesuai kategori (Edge Function send-push). */
 export const NotificationChannels = {
   orders: { id: 'pesanan', name: 'Pesanan & toko', description: 'Status pesanan, pesanan masuk, dan saldo toko.' },
@@ -21,20 +23,37 @@ Notifications.setNotificationHandler({
   }),
 });
 
-let channelsReady: Promise<unknown> | null = null;
+let channelsReady: Promise<boolean> | null = null;
+/** ID channel yang benar-benar berhasil dibuat di perangkat ini. */
+const createdChannels = new Set<string>();
 
-/** Android 13+: dialog izin baru muncul setelah minimal satu channel dibuat, jadi buat channel dulu. */
-export function ensureNotificationChannels(): Promise<unknown> {
-  if (Platform.OS !== 'android') return Promise.resolve();
-  channelsReady ??= Promise.all(
-    Object.values(NotificationChannels).map((channel) =>
-      Notifications.setNotificationChannelAsync(channel.id, {
+/**
+ * Android 13+: dialog izin baru muncul setelah minimal satu channel dibuat, jadi buat channel dulu.
+ * TIDAK PERNAH melempar error: di Expo Go Android, pembuatan channel bisa ditolak native
+ * (NullPointerException di pengelola channel milik Expo Go). Aplikasi tetap jalan dengan channel
+ * bawaan sistem; hasilnya `true` bila semua channel berhasil dibuat.
+ */
+export function ensureNotificationChannels(): Promise<boolean> {
+  if (Platform.OS !== 'android') return Promise.resolve(true);
+  channelsReady ??= Promise.allSettled(
+    Object.values(NotificationChannels).map(async (channel) => {
+      await Notifications.setNotificationChannelAsync(channel.id, {
         name: channel.name,
         description: channel.description,
         importance: AndroidImportance.HIGH,
-      }),
-    ),
-  );
+      });
+      createdChannels.add(channel.id);
+    }),
+  ).then((results) => {
+    const failed = results.filter((result) => result.status === 'rejected');
+    if (failed.length) {
+      logger.warn(
+        `Channel notifikasi Android tidak dapat dibuat (${failed.length} dari ${results.length}); memakai channel bawaan.`,
+        (failed[0] as PromiseRejectedResult).reason,
+      );
+    }
+    return failed.length === 0;
+  });
   return channelsReady;
 }
 
@@ -55,10 +74,11 @@ export async function showLocalNotification(content: { title: string; body: stri
   try {
     if (!(await hasPermission())) return;
     await Notifications.scheduleNotificationAsync({
-      content: { ...content, ...(Platform.OS === 'android' ? { channelId: GEOFENCE_CHANNEL_ID } : {}) },
+      // channelId hanya dipakai bila channel-nya berhasil dibuat; bila tidak, Android memakai channel bawaan.
+      content: { ...content, ...(createdChannels.has(GEOFENCE_CHANNEL_ID) ? { channelId: GEOFENCE_CHANNEL_ID } : {}) },
       trigger: null,
     });
   } catch (error) {
-    console.warn('Notifikasi lokal gagal ditampilkan:', error);
+    logger.warn('Notifikasi lokal gagal ditampilkan:', error);
   }
 }

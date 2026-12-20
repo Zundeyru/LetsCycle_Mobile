@@ -1,6 +1,7 @@
 import type { AddressDto, AddressInput } from '@/shared/types/marketplace';
 import type { AddressRow } from '@/shared/types/supabase';
 import { MarketplaceValidator } from '@/shared/validators/marketplaceValidator';
+import { asArray } from '@/shared/errors';
 
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
@@ -35,7 +36,7 @@ export const AddressService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return (data as AddressRow[]).map(toAddressDto);
+    return asArray<AddressRow>(data, 'addressService').map(toAddressDto);
   },
 
   async create(input: AddressInput, isFirst: boolean): Promise<AddressDto> {

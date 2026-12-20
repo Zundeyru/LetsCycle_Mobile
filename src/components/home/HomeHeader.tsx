@@ -1,95 +1,100 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UserAvatar } from '@/components/common/UserAvatar';
-import { useAuth } from '@/context/AuthContext';
-import { useResponsive } from '@/hooks/useResponsive';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
-import { AppStrings } from '@/constants/strings';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
-export function HomeHeader() {
-  const { user } = useAuth();
+import { homeStyles } from './homeStyles';
+
+/** Sapaan sesuai jam lokal perangkat. */
+export function greeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+interface HomeHeaderProps {
+  /** Nama lengkap user; null = tamu. */
+  name: string | null;
+  unreadCount: number;
+  maxWidth: number;
+  onPressAvatar: () => void;
+  onPressNotifications: () => void;
+}
+
+/**
+ * Header gradien teal -> hijau (sama dengan navbar web). Padding bawah besar karena kartu
+ * "Kontribusimu" ditumpuk di atasnya (margin atas negatif).
+ */
+export function HomeHeader({ name, unreadCount, maxWidth, onPressAvatar, onPressNotifications }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
-  const { isTablet } = useResponsive();
+  const isGuest = name === null;
+  const nickname = name?.trim().split(/\s+/)[0] ?? '';
 
   return (
     <LinearGradient
-      colors={['#2f743d', '#3A7D44', '#568f4a']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.header, isTablet && styles.headerWide, { paddingTop: insets.top + Spacing.md }]}>
-      <View style={styles.brand}>
-        <View style={styles.logo}>
-          <MaterialCommunityIcons name="recycle" size={21} color={Colors.primary} />
+      colors={[Colors.teal, Colors.primary]}
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
+      style={[styles.header, { paddingTop: insets.top + 16 }]}>
+      <View style={[styles.row, { maxWidth }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isGuest ? 'Buka akun' : 'Buka akun dan profil'}
+          onPress={onPressAvatar}
+          style={({ pressed }) => [styles.avatarRing, pressed && homeStyles.pressed]}>
+          {isGuest ? (
+            <View style={styles.guestAvatar}>
+              <MaterialCommunityIcons name="account-outline" size={26} color={Colors.surface} />
+            </View>
+          ) : (
+            <UserAvatar size={44} />
+          )}
+        </Pressable>
+
+        <View style={styles.copy}>
+          <Text style={styles.greeting}>{isGuest ? 'Selamat datang' : greeting()}</Text>
+          <Text numberOfLines={1} style={styles.name}>
+            {isGuest ? 'di LetCycle' : nickname}
+          </Text>
         </View>
-        <Text style={styles.logoText}>{AppStrings.appName}</Text>
+
+        {!isGuest && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Notifikasi, ${unreadCount} belum dibaca`}
+            onPress={onPressNotifications}
+            style={({ pressed }) => [styles.bell, pressed && homeStyles.pressed]}>
+            <MaterialCommunityIcons name="bell-outline" size={22} color={Colors.surface} />
+            {unreadCount > 0 && <View style={styles.dot} />}
+          </Pressable>
+        )}
       </View>
-      {user ? (
-        <View style={styles.account}>
-          <View style={styles.greeting}>
-            <Text style={styles.hi}>Hi,</Text>
-            <Text numberOfLines={1} style={styles.name}>
-              {user.name.split(' ')[0]}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Buka profil"
-            onPress={() => router.navigate('/(tabs)/account')}>
-            <UserAvatar size={36} />
-          </Pressable>
-        </View>
-      ) : (
-        <View style={styles.authActions}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/(auth)/login')}>
-            <Text style={styles.login}>Masuk</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/(auth)/register')}
-            style={styles.register}>
-            <Text style={styles.registerText}>Daftar</Text>
-          </Pressable>
-        </View>
-      )}
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    minHeight: 76,
-    paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerWide: { paddingHorizontal: Spacing.xxl },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  logo: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
+  header: { paddingHorizontal: Spacing.lg, paddingBottom: 92 },
+  row: { width: '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  guestAvatar: { width: 44, height: 44, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  copy: { flex: 1 },
+  greeting: { color: Colors.onDarkMuted, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  name: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading, lineHeight: 26 },
+  bell: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
-  logoText: { color: '#fff', fontFamily: FontFamily.semiBold, fontSize: 18, letterSpacing: 0.2 },
-  account: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  greeting: { alignItems: 'flex-end', maxWidth: 100 },
-  hi: { color: '#dbead9', fontFamily: FontFamily.body, fontSize: 10 },
-  name: { color: '#fff', fontFamily: FontFamily.semiBold, fontSize: 12, maxWidth: 100 },
-  authActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.lg },
-  login: { color: '#fff', fontFamily: FontFamily.medium, fontSize: 12 },
-  register: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.surface,
-  },
-  registerText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 12 },
+  dot: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.accent },
 });

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { AppStrings } from '@/constants/strings';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAppStore } from '@/store/appStore';
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primary,
   },
-  brandName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 20 },
+  brandName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   items: { gap: Spacing.xs },
   item: {
     minHeight: 48,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   itemHovered: { backgroundColor: Colors.background },
   itemSelected: { backgroundColor: Colors.primaryLight },
-  itemLabel: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: 15 },
+  itemLabel: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.title },
   itemLabelSelected: { color: Colors.primary, fontFamily: FontFamily.semiBold },
   footer: { marginTop: 'auto' },
   userCard: {
@@ -144,8 +144,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   userCopy: { flex: 1 },
-  userName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  userEmail: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  userName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  userEmail: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   loginButton: {
     minHeight: 48,
     flexDirection: 'row',
@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: Colors.primary,
   },
-  loginText: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  loginText: { color: Colors.surface, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   pressed: { opacity: 0.75 },
 });

@@ -3,7 +3,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 interface PushPermissionSheetProps {
   visible: boolean;
@@ -52,8 +52,8 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { gap: Spacing.md, padding: Spacing.xl, borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg, backgroundColor: Colors.surface },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
-  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 19 },
+  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   row: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
-  text: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: 14, lineHeight: 20 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  text: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 20 },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
 });

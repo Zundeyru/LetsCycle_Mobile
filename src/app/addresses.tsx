@@ -7,7 +7,8 @@ import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { AddressForm } from '@/components/marketplace/AddressForm';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { Colors, FontFamily, FontSize, Radius, Spacing, MAX_FONT_SCALE } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -40,6 +41,7 @@ export default function AddressesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title="Alamat Saya" fallbackHref="/(tabs)/account" />
       <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: contentMaxWidth }]} keyboardShouldPersistTaps="handled">
         {addresses.status === 'loading' ? (
@@ -75,7 +77,7 @@ export default function AddressesScreen() {
                   <Text style={styles.cardTitle}>
                     {address.label} · {address.recipient}
                   </Text>
-                  {address.isDefault && <Text style={styles.badge}>Utama</Text>}
+                  {address.isDefault && <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={styles.badge}>Utama</Text>}
                 </View>
                 <Text style={styles.text}>{address.phone}</Text>
                 <Text style={styles.text}>
@@ -113,6 +115,7 @@ export default function AddressesScreen() {
           </>
         )}
       </ScrollView>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -121,14 +124,14 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   card: { gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  cardTitle: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  cardTitle: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
-  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', backgroundColor: Colors.primaryLight, color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 12 },
-  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', backgroundColor: Colors.primaryLight, color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
+  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.sm },
-  actionText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  actionText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   danger: { color: Colors.danger },
   empty: { alignItems: 'center', gap: Spacing.md, padding: Spacing.xl },
-  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, textAlign: 'center' },
+  emptyText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, textAlign: 'center' },
 });

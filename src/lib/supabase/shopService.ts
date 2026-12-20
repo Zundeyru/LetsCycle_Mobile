@@ -1,4 +1,4 @@
-import { AuthError, isAuthError } from '@/shared/errors';
+import { AuthError, isAuthError, asArray } from '@/shared/errors';
 import type { SellerBalance, ShopInput, WithdrawalDto } from '@/shared/types/shop';
 import { ShopValidator } from '@/shared/validators/shopValidator';
 
@@ -47,7 +47,7 @@ export const ShopService = {
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
     type Row = { id: number; amount: number; bank_name: string; account_masked: string; created_at: string };
-    return (data as Row[]).map((row) => ({
+    return asArray<Row>(data, 'shopService').map((row) => ({
       id: row.id,
       amount: row.amount,
       bankName: row.bank_name,

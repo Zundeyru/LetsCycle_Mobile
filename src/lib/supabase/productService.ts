@@ -6,6 +6,7 @@ import type {
   ShopSummary,
 } from '@/shared/types/marketplace';
 import { StorageBuckets, type ProductRow } from '@/shared/types/supabase';
+import { asArray } from '@/shared/errors';
 
 import { publicUrl } from './authService';
 import { supabase } from './client';
@@ -13,11 +14,11 @@ import { translateDatabaseError } from './errors';
 
 /** Kolom ringkas untuk kartu produk. `seller` di-embed lewat FK products_seller_id_fkey. */
 export const PRODUCT_SUMMARY_COLUMNS =
-  'id, name, price, stock, status, image_path, product_categories(name), seller:profiles!products_seller_id_fkey(id, shop_name, shop_city)';
+  'id, name, price, stock, status, image_path, product_categories(name), seller:profiles!products_seller_id_fkey(id, shop_name, shop_city, avatar_path)';
 
 export type ProductSummaryRow = Pick<ProductRow, 'id' | 'name' | 'price' | 'stock' | 'status' | 'image_path'> & {
   product_categories: { name: string } | null;
-  seller: { id: string; shop_name: string | null; shop_city: string | null } | null;
+  seller: { id: string; shop_name: string | null; shop_city: string | null; avatar_path?: string | null } | null;
 };
 
 type ProductDetailRow = ProductSummaryRow &
@@ -26,7 +27,12 @@ type ProductDetailRow = ProductSummaryRow &
 export const productImageUrl = (path: string | null) => publicUrl(StorageBuckets.productImages, path);
 
 export function toShop(seller: ProductSummaryRow['seller']): ShopSummary {
-  return { sellerId: seller?.id ?? '', shopName: seller?.shop_name ?? 'Toko LetCycle', shopCity: seller?.shop_city ?? null };
+  return {
+    sellerId: seller?.id ?? '',
+    shopName: seller?.shop_name ?? 'Toko LetCycle',
+    shopCity: seller?.shop_city ?? null,
+    avatarUrl: publicUrl(StorageBuckets.avatars, seller?.avatar_path ?? null),
+  };
 }
 
 export function toProductSummary(row: ProductSummaryRow): ProductSummaryDto {
@@ -61,7 +67,7 @@ export const ProductService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    return data as ProductCategoryDto[];
+    return asArray<ProductCategoryDto>(data, 'productService');
   },
 
   /** Satu halaman produk aktif, terbaru dulu. Mengambil pageSize + 1 baris untuk tahu masih ada halaman berikutnya. */
@@ -79,7 +85,7 @@ export const ProductService = {
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    const rows = data as unknown as ProductSummaryRow[];
+    const rows = asArray<ProductSummaryRow>(data, 'productService');
     return { items: rows.slice(0, pageSize).map(toProductSummary), hasMore: rows.length > pageSize };
   },
 
@@ -109,7 +115,7 @@ export const ProductService = {
     let ratingsQuery = supabase.from('reviews').select('rating').eq('product_id', productId);
     let latestQuery = supabase
       .from('reviews')
-      .select('id, rating, comment, created_at, buyer:profiles!reviews_buyer_id_fkey(full_name)')
+      .select('id, rating, comment, created_at, buyer:profiles!reviews_buyer_id_fkey(full_name, avatar_path)')
       .eq('product_id', productId)
       .order('created_at', { ascending: false })
       .limit(10);
@@ -120,17 +126,18 @@ export const ProductService = {
     const [ratings, latest] = await Promise.all([ratingsQuery, latestQuery]);
     if (ratings.error) throw translateDatabaseError(ratings.error);
     if (latest.error) throw translateDatabaseError(latest.error);
-    const values = (ratings.data as { rating: number }[]).map((item) => item.rating);
-    type LatestRow = { id: number; rating: number; comment: string; created_at: string; buyer: { full_name: string } | null };
+    const values = asArray<{ rating: number }>(ratings.data, 'productService').map((item) => item.rating);
+    type LatestRow = { id: number; rating: number; comment: string; created_at: string; buyer: { full_name: string; avatar_path: string | null } | null };
     return {
       count: values.length,
       average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
-      reviews: (latest.data as unknown as LatestRow[]).map((item) => ({
+      reviews: asArray<LatestRow>(latest.data, 'productService').map((item) => ({
         id: item.id,
         rating: item.rating,
         comment: item.comment,
         createdAt: item.created_at,
         buyerName: item.buyer?.full_name ?? 'Pembeli',
+        buyerAvatarUrl: publicUrl(StorageBuckets.avatars, item.buyer?.avatar_path ?? null),
       })),
     };
   },

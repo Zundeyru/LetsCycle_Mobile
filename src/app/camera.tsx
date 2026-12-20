@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CameraPermissionView } from '@/components/camera/CameraPermissionView';
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useCameraCapture } from '@/hooks/useCameraCapture';
 import type { CameraPurpose } from '@/hooks/useCameraCapture';
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     backgroundColor: Colors.background,
   },
-  gateTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 22, textAlign: 'center' },
+  gateTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, textAlign: 'center' },
   gateActions: { width: '100%', maxWidth: 360, gap: Spacing.md },
   guideWrapper: { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' },
   guideCircle: {
@@ -258,11 +258,11 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.lg,
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
-  hint: { color: 'rgba(255,255,255,0.85)', fontFamily: FontFamily.medium, fontSize: 11 },
+  hint: { color: 'rgba(255,255,255,0.85)', fontFamily: FontFamily.medium, fontSize: FontSize.caption },
   error: {
     color: '#fff',
     fontFamily: FontFamily.medium,
-    fontSize: 11,
+    fontSize: FontSize.caption,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,

@@ -13,7 +13,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 import type { RankedTps } from '@/hooks/useNearestTps';
 import { formatDistance } from '@/lib/location/distance';
 import { TPS_TYPE_LABEL } from '@/shared/types/tps';
@@ -84,11 +84,11 @@ const styles = StyleSheet.create({
   card: { marginTop: Spacing.lg, gap: Spacing.sm, borderWidth: 2, borderColor: Colors.primary },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
   headerCopy: { flex: 1, gap: 2 },
-  type: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1 },
-  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 17 },
+  type: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption, letterSpacing: 1 },
+  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   rowIcon: { marginTop: 1 },
-  text: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  text: { flex: 1, color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   link: { color: Colors.primary, textDecorationLine: 'underline' },
   actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
   action: { flex: 1 },

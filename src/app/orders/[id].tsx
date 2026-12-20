@@ -4,13 +4,15 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { OrderStatusBadge } from '@/components/marketplace/OrderStatusBadge';
 import { StarRating } from '@/components/marketplace/StarRating';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, Tone } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useQuery } from '@/hooks/useQuery';
 import { useRefreshOnForeground } from '@/hooks/useRefreshOnForeground';
@@ -117,11 +119,20 @@ export default function OrderDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title={data.code} fallbackHref={isSeller ? '/shop/orders' : '/orders'} />
       <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: contentMaxWidth }]} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>{isSeller ? `Pembeli: ${data.buyerName}` : data.shopName}</Text>
+            {/* Lawan transaksi + foto profilnya (penjual melihat pembeli, pembeli melihat toko). */}
+            <View style={styles.party}>
+              <Avatar
+                name={isSeller ? data.buyerName : data.shopName}
+                url={isSeller ? data.buyerAvatarUrl : data.sellerAvatarUrl}
+                size={36}
+              />
+              <Text style={styles.cardTitle}>{isSeller ? `Pembeli: ${data.buyerName}` : data.shopName}</Text>
+            </View>
             <OrderStatusBadge status={data.status} />
           </View>
           {data.status === 'unpaid' && (
@@ -368,6 +379,7 @@ export default function OrderDetailScreen() {
           </Button>
         )}
       </View>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -379,19 +391,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   card: { gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  cardTitle: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
+  cardTitle: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.md },
-  warning: { color: '#A3541D', fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 19 },
-  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
-  textStrong: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
+  party: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexShrink: 1 },
+  warning: { color: Tone.warning.fg, fontFamily: FontFamily.medium, fontSize: FontSize.small, lineHeight: 19 },
+  text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
+  textStrong: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
   itemBlock: { gap: Spacing.sm, paddingVertical: Spacing.xs },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   thumb: { width: 56, height: 56, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   thumbImage: { width: '100%', height: '100%' },
-  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  itemTotal: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  done: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 13 },
-  outlineText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  itemName: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  itemTotal: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  done: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  outlineText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   form: { gap: Spacing.sm },
   formActions: { flexDirection: 'row', gap: Spacing.sm },
   input: {
@@ -403,16 +416,16 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     color: Colors.text,
     fontFamily: FontFamily.body,
-    fontSize: 14,
+    fontSize: FontSize.body,
     textAlignVertical: 'top',
   },
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.xs },
-  totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
-  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 18 },
+  totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   tracking: { marginTop: Spacing.sm, gap: 2 },
   step: { flexDirection: 'row', gap: Spacing.md },
   stepRail: { width: 14, alignItems: 'center' },
-  stepDot: { width: 12, height: 12, marginTop: 4, borderRadius: 6, backgroundColor: Colors.border },
+  stepDot: { width: 12, height: 12, marginTop: Spacing.xs, borderRadius: 6, backgroundColor: Colors.border },
   stepDotActive: { backgroundColor: Colors.primary },
   stepLine: { flex: 1, width: 2, backgroundColor: Colors.border },
   stepBody: { flex: 1, paddingBottom: Spacing.md },

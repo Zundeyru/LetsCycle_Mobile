@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { formatRupiah } from '@/shared/format';
 import type { ProductSummaryDto } from '@/shared/types/marketplace';
 
@@ -76,11 +76,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.forest,
     color: Colors.surface,
     fontFamily: FontFamily.semiBold,
-    fontSize: 11,
+    fontSize: FontSize.caption,
   },
-  body: { padding: Spacing.md, gap: 4 },
-  name: { minHeight: 38, color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 19 },
-  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 15 },
-  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  shop: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  body: { padding: Spacing.md, gap: Spacing.xs },
+  name: { minHeight: 38, color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small, lineHeight: 19 },
+  price: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
+  shopRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  shop: { flex: 1, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
 });

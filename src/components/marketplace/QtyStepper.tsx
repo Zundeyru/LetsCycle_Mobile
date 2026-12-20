@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontFamily, Radius } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius } from '@/constants/theme';
 
 interface QtyStepperProps {
   value: number;
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border },
   button: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
-  value: { minWidth: 28, textAlign: 'center', color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 15 },
+  value: { minWidth: 28, textAlign: 'center', color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
 });

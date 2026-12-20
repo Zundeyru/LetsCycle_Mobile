@@ -9,7 +9,9 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { IMAGE_PLACEHOLDER } from '@/constants/images';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
 import { pickFromLibrary } from '@/lib/media/pickPhotos';
@@ -18,6 +20,7 @@ import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { errorMessage } from '@/shared/errors';
 import type { NewsDetailDto, NewsInput } from '@/shared/types/news';
 import { AdminValidator } from '@/shared/validators/adminValidator';
+import { logger } from '@/lib/logger';
 
 export default function AdminNewsEditorScreen() {
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
@@ -25,10 +28,12 @@ export default function AdminNewsEditorScreen() {
   const id = Number(idParam);
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title={isNew ? 'Tulis berita' : 'Ubah berita'} fallbackHref="/admin/news" />
       <AdminGate>
         {(user) => (isNew ? <Editor userId={user.id} news={null} /> : <Existing userId={user.id} id={id} />)}
       </AdminGate>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -67,7 +72,7 @@ function Editor({ userId, news }: { userId: string; news: NewsDetailDto | null }
       if (result.type === 'picked' && result.uris[0]) setCover({ uri: result.uris[0] });
       if (result.type === 'denied') showMessage('Izin ditolak', 'Izin galeri diperlukan untuk memilih sampul.');
     } catch (pickError) {
-      console.warn('Sampul tidak dapat dipilih:', pickError);
+      logger.warn('Sampul tidak dapat dipilih:', pickError);
     }
   };
 
@@ -109,7 +114,7 @@ function Editor({ userId, news }: { userId: string; news: NewsDetailDto | null }
       <Text style={styles.label}>Sampul (opsional)</Text>
       <View style={styles.coverRow}>
         <View style={styles.cover}>
-          {coverPreview ? <Image source={coverPreview} style={styles.coverImage} contentFit="cover" accessibilityLabel="Pratinjau sampul" /> : null}
+          {coverPreview ? <Image source={coverPreview} style={styles.coverImage} contentFit="cover" cachePolicy="memory-disk" placeholder={IMAGE_PLACEHOLDER} accessibilityLabel="Pratinjau sampul" /> : null}
         </View>
         <View style={styles.coverActions}>
           <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => void pickCover()} style={styles.linkButton}>
@@ -151,16 +156,16 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.section },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   coverRow: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center' },
   cover: { width: 160, aspectRatio: 16 / 9, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   coverImage: { width: '100%', height: '100%' },
   coverActions: { gap: Spacing.xs },
   linkButton: { minHeight: 44, justifyContent: 'center' },
-  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   danger: { color: Colors.danger },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, lineHeight: 17 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
 });

@@ -17,6 +17,7 @@ import { haversineKm } from '@/lib/location/distance';
 import type { Coordinate } from '@/lib/location/distance';
 import { locationService } from '@/services/LocationService';
 import type { TrackingMode } from '@/services/LocationService';
+import { logger } from '@/lib/logger';
 
 /** `prompt`: izin belum pernah ditanya, tampilkan penjelasan dulu sebelum dialog sistem. */
 export type LocationStatus = 'loading' | 'prompt' | 'ready' | 'denied' | 'error';
@@ -141,7 +142,7 @@ export function useUserLocation(mode: TrackingMode = 'balanced') {
         if (cancelled) created.remove();
         else subscription = created;
       })
-      .catch((watchError: unknown) => console.warn('Pelacakan lokasi tidak dapat dimulai:', watchError));
+      .catch((watchError: unknown) => logger.warn('Pelacakan lokasi tidak dapat dimulai:', watchError));
 
     return () => {
       cancelled = true;

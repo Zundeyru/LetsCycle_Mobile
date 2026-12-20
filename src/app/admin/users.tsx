@@ -7,7 +7,7 @@ import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { LIST_PERFORMANCE } from '@/constants/listPerformance';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing, Tone, MAX_FONT_SCALE } from '@/constants/theme';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -62,7 +62,7 @@ function Users({ adminId }: { adminId: string }) {
             <Text style={styles.meta}>{item.email}</Text>
             {item.shopName ? <Text style={styles.meta}>Toko: {item.shopName}{item.shopActive ? '' : ' (tutup)'}</Text> : null}
           </View>
-          <Text style={[styles.badge, item.status === 'active' ? styles.badgeOn : styles.badgeOff]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.badge, item.status === 'active' ? styles.badgeOn : styles.badgeOff]}>
             {item.status === 'active' ? 'Aktif' : 'Ditangguhkan'}
           </Text>
         </View>
@@ -154,11 +154,11 @@ const styles = StyleSheet.create({
   search: { marginHorizontal: Spacing.lg, marginTop: Spacing.sm },
   list: { gap: Spacing.sm, padding: Spacing.lg },
   row: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
-  suspended: { backgroundColor: '#F8E9E6' },
+  suspended: { backgroundColor: Tone.danger.bg },
   rowTop: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
-  name: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14 },
-  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', fontFamily: FontFamily.semiBold, fontSize: 12 },
+  name: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  meta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  badge: { paddingHorizontal: Spacing.sm, paddingVertical: 2, borderRadius: Radius.pill, overflow: 'hidden', fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
   badgeOn: { backgroundColor: Colors.primaryLight, color: Colors.primary },
   badgeOff: { backgroundColor: Colors.danger, color: Colors.surface },
   form: { gap: Spacing.sm },
@@ -172,10 +172,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     color: Colors.text,
     fontFamily: FontFamily.body,
-    fontSize: 14,
+    fontSize: FontSize.body,
   },
   linkButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  link: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   danger: { color: Colors.danger },
-  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14, textAlign: 'center', marginTop: Spacing.xl },
+  empty: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.body, textAlign: 'center', marginTop: Spacing.xl },
 });

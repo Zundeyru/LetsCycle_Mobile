@@ -14,7 +14,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/common/Button';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 
 interface PhotoSourceModalProps {
   visible: boolean;
@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Radius.lg,
     backgroundColor: Colors.background,
   },
-  title: { marginBottom: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15, textAlign: 'center' },
+  title: { marginBottom: Spacing.sm, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title, textAlign: 'center' },
 });

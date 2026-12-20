@@ -9,7 +9,8 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
 import { ProductPhotosField } from '@/components/shop/ProductPhotosField';
 import { ShopGate } from '@/components/shop/ShopGate';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { KeyboardAware } from '@/components/common/KeyboardAware';
+import { Colors, FontFamily, FontSize, Radius, Spacing, Tone, MAX_FONT_SCALE } from '@/constants/theme';
 import { useDraftAutosave } from '@/hooks/useDraftAutosave';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -20,6 +21,7 @@ import { errorMessage } from '@/shared/errors';
 import type { EditableProduct, ProductFormValues, ProductPhoto } from '@/shared/types/shop';
 import { ShopValidator } from '@/shared/validators/shopValidator';
 import { useAppStore } from '@/store/appStore';
+import { logger } from '@/lib/logger';
 
 const EMPTY: ProductFormValues = { categoryId: null, name: '', description: '', price: '', stock: '1', weightGram: '', sku: '', publish: true };
 const isEmptyDraft = (values: ProductFormValues) => !values.name.trim() && !values.description.trim() && !values.price.trim();
@@ -30,6 +32,7 @@ export default function ProductEditorScreen() {
   const id = Number(idParam);
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAware>
       <ScreenHeader title={isNew ? 'Tambah produk' : 'Ubah produk'} fallbackHref="/shop/products" />
       <ShopGate>
         {(user) =>
@@ -44,6 +47,7 @@ export default function ProductEditorScreen() {
           )
         }
       </ShopGate>
+      </KeyboardAware>
     </SafeAreaView>
   );
 }
@@ -102,7 +106,7 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
       showMessage('Tersimpan', values.publish ? 'Produk tampil di Marketplace.' : 'Produk disimpan sebagai draf.');
       router.back();
     } catch (saveError) {
-      console.warn('Simpan produk gagal:', saveError);
+      logger.warn('Simpan produk gagal:', saveError);
       setError(errorMessage(saveError, 'Gagal menyimpan produk. Coba lagi.'));
     } finally {
       setSaving(null);
@@ -164,7 +168,7 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
                 aria-checked={selected}
                 onPress={() => set('categoryId', category.id)}
                 style={[styles.chip, selected && styles.chipSelected]}>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE.tight} style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
               </Pressable>
             );
           })}
@@ -232,19 +236,19 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   flex: { flex: 1 },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.section },
-  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   chipTextSelected: { color: Colors.surface },
   twoCols: { flexDirection: 'row', gap: Spacing.md },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.surface },
-  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
-  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  warning: { padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: '#F8E9E6', color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  warning: { padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Tone.danger.bg, color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
   draftNotice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
-  draftText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: 13 },
-  draftAction: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  draftText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  draftAction: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
 });

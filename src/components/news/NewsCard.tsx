@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 
 import { IMAGE_PLACEHOLDER } from '@/constants/images';
-import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import type { NewsSummaryDto } from '@/shared/types/news';
 
 export const newsDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   cover: { height: 140, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
   image: { width: '100%', height: '100%' },
-  body: { gap: 4, padding: Spacing.md },
-  date: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 12 },
-  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 15, lineHeight: 21 },
-  excerpt: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  body: { gap: Spacing.xs, padding: Spacing.md },
+  date: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: FontSize.caption },
+  title: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title, lineHeight: 21 },
+  excerpt: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
 });

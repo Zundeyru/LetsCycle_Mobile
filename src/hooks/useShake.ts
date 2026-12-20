@@ -3,6 +3,8 @@ import { Accelerometer } from 'expo-sensors';
 import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
+import { logger } from '@/lib/logger';
+
 interface ShakeOptions {
   /** Selisih gaya dari gravitasi (satuan g) yang dianggap guncangan. 1 g = diam. */
   threshold?: number;
@@ -54,7 +56,7 @@ export function useShake(
       }
 
       // Fitur tambahan: bila sensor gagal dipasang, cukup nonaktif tanpa membuat aplikasi crash.
-      start().catch((error: unknown) => console.warn('Deteksi guncangan tidak tersedia:', error));
+      start().catch((error: unknown) => logger.warn('Deteksi guncangan tidak tersedia:', error));
       return () => {
         cancelled = true;
         subscription?.remove();

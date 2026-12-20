@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useFonts } from 'expo-font';
-import { router, Stack, useGlobalSearchParams, useSegments } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
@@ -9,14 +9,35 @@ import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700
 import { Poppins_400Regular } from '@expo-google-fonts/poppins/400Regular';
 import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
 import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
+import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { Button } from '@/components/common/Button';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { ToastHost } from '@/components/common/ToastHost';
 import { NotificationsBridge } from '@/components/notifications/NotificationsBridge';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
+import { logger } from '@/lib/logger';
 import { safeReturnTo } from '@/lib/navigation/returnTo';
 import { useAppStore } from '@/store/appStore';
 
 void SplashScreen.preventAutoHideAsync();
+
+/**
+ * Error boundary GLOBAL (Week 14, Expo Router): galat render di layar mana pun berakhir di sini, bukan
+ * layar putih/merah. Pengguna hanya melihat pesan ramah; detail teknis ke logger (disamarkan di production).
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    logger.error('Galat tak tertangani di layar:', error);
+  }, [error]);
+  return (
+    <View style={styles.loading}>
+      <Text style={styles.errorTitle}>Terjadi kendala</Text>
+      <Text style={styles.errorText}>Terjadi kendala. Silakan coba lagi.</Text>
+      <Button onPress={() => void retry()}>Muat ulang</Button>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -24,6 +45,7 @@ export default function RootLayout() {
     Poppins_400Regular,
     Poppins_500Medium,
     Poppins_600SemiBold,
+    Poppins_700Bold,
   });
 
   useEffect(() => {
@@ -122,6 +144,7 @@ function RootNavigator() {
         <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="news/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="news/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="guide" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="admin/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="admin/news/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="admin/news/[id]" options={{ animation: 'slide_from_right' }} />
@@ -135,6 +158,9 @@ function RootNavigator() {
       </Stack>
       {/* Week 11: izin push, registrasi token, buka layar dari notifikasi, badge belum dibaca. */}
       <NotificationsBridge />
+      {/* Week 14: banner offline global + toast singkat (sukses / info / galat ringan). */}
+      <OfflineBanner />
+      <ToastHost />
     </>
   );
 }
@@ -148,7 +174,7 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     backgroundColor: Colors.background,
   },
-  loadingText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
-  errorTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 22, textAlign: 'center' },
-  errorText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, textAlign: 'center' },
+  loadingText: { color: Colors.textSecondary, fontFamily: FontFamily.body, fontSize: FontSize.small },
+  errorTitle: { color: Colors.forest, fontFamily: FontFamily.heading, fontSize: FontSize.display, textAlign: 'center' },
+  errorText: { color: Colors.textSecondary, fontFamily: FontFamily.body, fontSize: FontSize.body, lineHeight: 21, textAlign: 'center' },
 });

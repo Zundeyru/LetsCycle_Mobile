@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { Colors, FontFamily, FontSize, Spacing } from '@/constants/theme';
 
 interface LocationReadoutProps {
   coords: { latitude: number; longitude: number };
@@ -25,6 +25,6 @@ export function LocationReadout({ coords, accuracyM, placeName }: LocationReadou
 
 const styles = StyleSheet.create({
   values: { gap: Spacing.xs },
-  place: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: 14, lineHeight: 20 },
-  coordinates: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  place: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body, lineHeight: 20 },
+  coordinates: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
 });
