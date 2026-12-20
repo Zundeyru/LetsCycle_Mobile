@@ -1,65 +1,50 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useSegments } from 'expo-router';
-import type { Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { useAppStore } from '@/store/appStore';
 
-const tabs: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  href: Href;
-  route: string;
-}[] = [
-  { label: 'Home', icon: 'home-variant-outline', href: '/(tabs)', route: 'index' },
-  { label: 'Location', icon: 'map-marker-outline', href: '/(tabs)/location', route: 'location' },
-  { label: 'Marketplace', icon: 'shopping-outline', href: '/(tabs)/marketplace', route: 'marketplace' },
-  { label: 'Setoran', icon: 'scale-balance', href: '/(tabs)/deposits', route: 'deposits' },
-  { label: 'Account', icon: 'account-outline', href: '/(tabs)/account', route: 'account' },
-];
+import { UnreadBadge } from './UnreadBadge';
 
+import { navItems as tabs } from './navItems';
+
+/** Tab bar mengambang di bawah, untuk HP dan tablet. Desktop memakai SideNav. */
 export function CustomTabBar() {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const activeRoute = segments.slice(1)[0] ?? 'index';
+  const unread = useAppStore((state) => state.unreadCount);
 
   return (
     <View style={styles.wrapper}>
       <View style={[styles.bar, { marginBottom: Math.max(insets.bottom, Spacing.sm) }]}>
         {tabs.map((tab) => {
           const selected = activeRoute === tab.route;
+          const badge = tab.route === 'account' ? unread : 0;
           return (
             <Pressable
               accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={tab.label}
+              aria-selected={selected}
+              accessibilityLabel={badge ? `${tab.label}, ${badge} notifikasi belum dibaca` : tab.label}
               key={tab.route}
               onPress={() => router.navigate(tab.href)}
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
               <MaterialCommunityIcons
-                name={selected ? activeIcon(tab.icon) : tab.icon}
+                name={selected ? tab.activeIcon : tab.icon}
                 size={21}
                 color={selected ? Colors.primary : '#84918A'}
               />
               <Text style={[styles.label, selected && styles.activeLabel]}>{tab.label}</Text>
               {selected && <View style={styles.activeDot} />}
+              <UnreadBadge count={badge} style={styles.badge} />
             </Pressable>
           );
         })}
       </View>
     </View>
   );
-}
-
-function activeIcon(icon: keyof typeof MaterialCommunityIcons.glyphMap): keyof typeof MaterialCommunityIcons.glyphMap {
-  const filledIcons: Partial<Record<typeof icon, typeof icon>> = {
-    'home-variant-outline': 'home-variant',
-    'map-marker-outline': 'map-marker',
-    'shopping-outline': 'shopping',
-    'account-outline': 'account',
-  };
-  return filledIcons[icon] ?? icon;
 }
 
 const styles = StyleSheet.create({
@@ -84,8 +69,9 @@ const styles = StyleSheet.create({
   },
   // 5 tab: minWidth 56 agar tetap muat di layar sempit (~320 dp) dengan target sentuh >= 48.
   item: { minWidth: 56, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { color: '#84918A', fontFamily: FontFamily.medium, fontSize: 9 },
+  label: { color: '#84918A', fontFamily: FontFamily.medium, fontSize: 11 },
   activeLabel: { color: Colors.primary, fontFamily: FontFamily.semiBold },
   activeDot: { position: 'absolute', width: 4, height: 4, top: -6, borderRadius: 2, backgroundColor: Colors.lime },
   pressed: { opacity: 0.72 },
+  badge: { position: 'absolute', top: -4, right: 4 },
 });

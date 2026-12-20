@@ -1,9 +1,20 @@
+/*
+ * TABLE OF CONTENTS
+ * 1.1 IMPORT SECTION
+ * 1.2 EXPORT DEFAULT FUNCTION
+ *     2.1 STATE
+ *     2.2 FUNCTION
+ *     2.3 CONDITIONAL RENDERING
+ *     2.4 MAIN RENDER
+ * 1.3 STYLESHEET SECTION
+ */
+
+// 1.1 IMPORT SECTION
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import type { CameraCapturedPicture, CameraType, FlashMode } from 'expo-camera';
+import { CameraView } from 'expo-camera';
+import type { FlashMode } from 'expo-camera';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,15 +22,10 @@ import { CameraPermissionView } from '@/components/camera/CameraPermissionView';
 import { Button } from '@/components/common/Button';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { PhotosApi } from '@/lib/api/photosApi';
-import { ProfileApi } from '@/lib/api/profileApi';
-import { CapturedPhotoStore } from '@/lib/camera/capturedPhotoStore';
-import { isAuthError } from '@/shared/errors';
+import { useCameraCapture } from '@/hooks/useCameraCapture';
+import type { CameraPurpose } from '@/hooks/useCameraCapture';
 
-/** `/camera` = foto sampah, `/camera?purpose=avatar` = ganti foto profil. */
-type CameraPurpose = 'waste' | 'avatar';
-
-const flashCycle: FlashMode[] = ['off', 'auto', 'on'];
+// `/camera` = foto sampah, `/camera?purpose=avatar` = ganti foto profil.
 const flashIcons: Record<FlashMode, keyof typeof MaterialCommunityIcons.glyphMap> = {
   off: 'flash-off',
   auto: 'flash-auto',
@@ -32,23 +38,40 @@ function close() {
   else router.replace('/(tabs)');
 }
 
+// 1.2 EXPORT DEFAULT FUNCTION
 export default function CameraScreen() {
+  // 2.1 STATE
   const params = useLocalSearchParams<{ purpose?: string }>();
   const purpose: CameraPurpose = params.purpose === 'avatar' ? 'avatar' : 'waste';
   const isAvatar = purpose === 'avatar';
 
   const insets = useSafeAreaInsets();
-  const cameraRef = useRef<CameraView>(null);
-  const [permission, requestPermission] = useCameraPermissions();
-  const [facing, setFacing] = useState<CameraType>(isAvatar ? 'front' : 'back');
-  const [flash, setFlash] = useState<FlashMode>('off');
-  const [isReady, setIsReady] = useState(false);
-  const [isCapturing, setIsCapturing] = useState(false);
-  const [photo, setPhoto] = useState<CameraCapturedPicture | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState('');
-  const { user, updateUser } = useAuth();
+  const { user } = useAuth();
 
+  // 2.2 FUNCTION
+  // Logic izin, jepret, dan penyimpanan ada di hooks/useCameraCapture.ts.
+  const {
+    cameraRef,
+    permission,
+    facing,
+    flash,
+    isReady,
+    isCapturing,
+    photo,
+    isSaving,
+    error,
+    askPermission,
+    takePicture,
+    retake,
+    toggleFacing,
+    cycleFlash,
+    confirmPhoto,
+    markReady,
+    reportMountError,
+  } = useCameraCapture(purpose, close);
+
+  // 2.3 CONDITIONAL RENDERING
+  // Urutan: belum login (foto profil) -> izin loading -> minta izin -> pratinjau -> CameraView.
   // Foto profil hanya untuk user yang sudah masuk; jangan minta izin kamera dulu.
   if (isAvatar && !user) {
     return (
@@ -76,66 +99,13 @@ export default function CameraScreen() {
     return (
       <CameraPermissionView
         canAskAgain={permission.canAskAgain}
-        onRequest={() => void requestPermission()}
+        description={isAvatar ? 'LetCycle memakai kamera untuk mengambil foto profilmu.' : undefined}
+        error={error}
+        onRequest={() => void askPermission()}
         onClose={close}
       />
     );
   }
-
-  const takePhoto = async () => {
-    if (!cameraRef.current || !isReady || isCapturing) return;
-    setError('');
-    setIsCapturing(true);
-    try {
-      const picture = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      setPhoto(picture);
-    } catch {
-      setError('Gagal mengambil foto. Coba lagi.');
-    } finally {
-      setIsCapturing(false);
-    }
-  };
-
-  const handleUsePhoto = async () => {
-    if (!photo || isUploading) return;
-
-    if (isAvatar) {
-      setError('');
-      setIsUploading(true);
-      try {
-        updateUser(await ProfileApi.updateAvatar(photo.uri));
-        close();
-      } catch (uploadError) {
-        setError(isAuthError(uploadError) ? uploadError.message : 'Gagal mengganti foto profil. Coba lagi.');
-      } finally {
-        setIsUploading(false);
-      }
-      return;
-    }
-
-    if (!user) {
-      // Tamu: foto hanya disimpan sementara di aplikasi.
-      CapturedPhotoStore.set({
-        uri: photo.uri,
-        width: photo.width,
-        height: photo.height,
-        takenAt: new Date().toISOString(),
-      });
-      close();
-      return;
-    }
-
-    setError('');
-    setIsUploading(true);
-    try {
-      await PhotosApi.upload(photo.uri);
-      close();
-    } catch (uploadError) {
-      setError(isAuthError(uploadError) ? uploadError.message : 'Gagal mengunggah foto. Coba lagi.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
 
   if (photo) {
     return (
@@ -152,15 +122,12 @@ export default function CameraScreen() {
             <Button
               variant="light"
               style={styles.previewButton}
-              disabled={isUploading}
-              onPress={() => {
-                setError('');
-                setPhoto(null);
-              }}>
+              disabled={isSaving}
+              onPress={retake}>
               Ulangi
             </Button>
-            <Button style={styles.previewButton} loading={isUploading} onPress={() => void handleUsePhoto()}>
-              {isAvatar ? 'Jadikan foto profil' : user ? 'Simpan ke akun' : 'Gunakan foto'}
+            <Button style={styles.previewButton} loading={isSaving} onPress={() => void confirmPhoto()}>
+              {isAvatar ? 'Gunakan Foto' : 'Pakai untuk Setoran'}
             </Button>
           </View>
         </View>
@@ -168,16 +135,17 @@ export default function CameraScreen() {
     );
   }
 
+  // 2.4 MAIN RENDER
   return (
     <View style={styles.container}>
       <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFill}
+        style={styles.camera}
         facing={facing}
         flash={flash}
         mode="picture"
-        onCameraReady={() => setIsReady(true)}
-        onMountError={({ message }) => setError(message || 'Kamera tidak dapat dibuka.')}
+        onCameraReady={markReady}
+        onMountError={({ message }) => reportMountError(message)}
       />
       {isAvatar && <AvatarGuide />}
 
@@ -187,7 +155,7 @@ export default function CameraScreen() {
           <IconButton
             icon={flashIcons[flash]}
             label={`Flash: ${flash}`}
-            onPress={() => setFlash(flashCycle[(flashCycle.indexOf(flash) + 1) % flashCycle.length])}
+            onPress={cycleFlash}
           />
         )}
       </View>
@@ -203,7 +171,7 @@ export default function CameraScreen() {
             accessibilityRole="button"
             accessibilityLabel="Ambil foto"
             disabled={!isReady || isCapturing}
-            onPress={() => void takePhoto()}
+            onPress={() => void takePicture()}
             style={({ pressed }) => [styles.shutter, (pressed || isCapturing) && styles.shutterPressed]}>
             {isCapturing ? <ActivityIndicator color={Colors.primary} /> : <View style={styles.shutterInner} />}
           </Pressable>
@@ -211,10 +179,7 @@ export default function CameraScreen() {
             <IconButton
               icon="camera-flip-outline"
               label="Ganti kamera"
-              onPress={() => {
-                setIsReady(false);
-                setFacing((current) => (current === 'back' ? 'front' : 'back'));
-              }}
+              onPress={toggleFacing}
             />
           </View>
         </View>
@@ -251,8 +216,10 @@ function IconButton({ icon, label, onPress }: IconButtonProps) {
   );
 }
 
+// 1.3 STYLESHEET SECTION
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
+  camera: { flex: 1 },
   center: {
     flex: 1,
     alignItems: 'center',

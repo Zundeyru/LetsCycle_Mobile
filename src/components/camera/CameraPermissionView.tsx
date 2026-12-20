@@ -1,19 +1,42 @@
+/*
+ * TABLE OF CONTENTS
+ * 1.1 IMPORT SECTION
+ * 1.2 EXPORT FUNCTION
+ *     2.3 CONDITIONAL RENDERING
+ *     2.4 MAIN RENDER
+ * 1.3 STYLESHEET SECTION
+ */
+
+// 1.1 IMPORT SECTION
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { openAppSettings } from '@/lib/device/openSettings';
 
 interface CameraPermissionViewProps {
   canAskAgain: boolean;
+  /** Penjelasan kenapa kamera dibutuhkan; default untuk foto sampah. */
+  description?: string;
+  error?: string;
   onRequest(): void;
   onClose(): void;
 }
 
-export function CameraPermissionView({ canAskAgain, onRequest, onClose }: CameraPermissionViewProps) {
+// 1.2 EXPORT FUNCTION
+export function CameraPermissionView({
+  canAskAgain,
+  description = 'LetCycle memakai kamera untuk memotret sampah yang ingin kamu pilah atau setor.',
+  error,
+  onRequest,
+  onClose,
+}: CameraPermissionViewProps) {
+  // 2.3 CONDITIONAL RENDERING
   // Bila pengguna sudah menolak permanen, sistem tidak akan menampilkan dialog lagi.
   const mustOpenSettings = !canAskAgain && Platform.OS !== 'web';
 
+  // 2.4 MAIN RENDER
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
@@ -22,14 +45,15 @@ export function CameraPermissionView({ canAskAgain, onRequest, onClose }: Camera
       <Text style={styles.title}>Izinkan akses kamera</Text>
       <Text style={styles.description}>
         {mustOpenSettings
-          ? 'Akses kamera sebelumnya ditolak. Aktifkan lewat Pengaturan agar bisa memotret sampahmu.'
-          : 'LetCycle memakai kamera untuk memotret sampah yang ingin kamu pilah atau setor.'}
+          ? 'Akses kamera sebelumnya ditolak. Aktifkan lewat Pengaturan agar bisa memakai kamera.'
+          : description}
       </Text>
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       <View style={styles.actions}>
         {mustOpenSettings ? (
-          <Button onPress={() => void Linking.openSettings()}>Buka Pengaturan</Button>
+          <Button onPress={() => void openAppSettings()}>Buka Pengaturan</Button>
         ) : (
-          <Button onPress={onRequest}>Izinkan kamera</Button>
+          <Button onPress={onRequest}>Izinkan Kamera</Button>
         )}
         <Button variant="outline" onPress={onClose}>
           Nanti saja
@@ -39,7 +63,9 @@ export function CameraPermissionView({ canAskAgain, onRequest, onClose }: Camera
   );
 }
 
+// 1.3 STYLESHEET SECTION
 const styles = StyleSheet.create({
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 11, textAlign: 'center' },
   container: {
     flex: 1,
     alignItems: 'center',

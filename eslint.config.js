@@ -5,6 +5,7 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*"],
+    // supabase/functions = kode Deno (Edge Function), diperiksa oleh Supabase CLI saat deploy.
+    ignores: ["dist/*", "supabase/functions/**"],
   }
 ]);

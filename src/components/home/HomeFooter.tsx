@@ -45,7 +45,8 @@ export function HomeFooter() {
 }
 
 const styles = StyleSheet.create({
-  footer: { marginTop: Spacing.xxl, marginHorizontal: -Spacing.xl, padding: Spacing.xl, backgroundColor: '#20383A' },
+  // Tanpa margin negatif: footer sudah berada di luar area ber-padding, jadi lebarnya pas dengan konten.
+  footer: { marginTop: Spacing.xxl, padding: Spacing.xl, backgroundColor: '#20383A' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   logo: { width: 30, height: 30, borderRadius: 10, backgroundColor: Colors.lime, alignItems: 'center', justifyContent: 'center' },
   brand: { color: '#fff', fontFamily: FontFamily.semiBold, fontSize: 17 },

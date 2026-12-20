@@ -4,29 +4,27 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
-import { ProfileApi } from '@/lib/api/profileApi';
 
 interface UserAvatarProps {
   size: number;
 }
 
-/** Foto profil user yang sedang login; jatuh ke inisial nama bila belum ada / gagal dimuat. */
+/** Foto profil user yang sedang login (bucket publik avatars); jatuh ke inisial nama bila belum ada / gagal dimuat. */
 export function UserAvatar({ size }: UserAvatarProps) {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-
-  const source = user ? ProfileApi.avatarSource(token, user) : null;
   const dimension = { width: size, height: size };
 
-  if (source && failedUrl !== user?.avatarUrl) {
+  if (user?.avatarUrl && failedUrl !== user.avatarUrl) {
     return (
       <Image
-        source={source}
+        // Nama file avatar berubah setiap diganti, jadi cache aman dipakai.
+        source={{ uri: user.avatarUrl, cacheKey: user.avatarPath ?? user.avatarUrl }}
         style={[styles.avatar, dimension]}
         contentFit="cover"
         transition={150}
         accessibilityLabel="Foto profil"
-        onError={() => setFailedUrl(user?.avatarUrl ?? null)}
+        onError={() => setFailedUrl(user.avatarUrl)}
       />
     );
   }

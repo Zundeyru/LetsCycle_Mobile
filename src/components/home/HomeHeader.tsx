@@ -6,19 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { useAuth } from '@/context/AuthContext';
+import { useResponsive } from '@/hooks/useResponsive';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
 import { AppStrings } from '@/constants/strings';
 
 export function HomeHeader() {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
+  const { isTablet } = useResponsive();
 
   return (
     <LinearGradient
       colors={['#2f743d', '#3A7D44', '#568f4a']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
+      style={[styles.header, isTablet && styles.headerWide, { paddingTop: insets.top + Spacing.md }]}>
       <View style={styles.brand}>
         <View style={styles.logo}>
           <MaterialCommunityIcons name="recycle" size={21} color={Colors.primary} />
@@ -66,6 +68,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  headerWide: { paddingHorizontal: Spacing.xxl },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   logo: {
     width: 34,

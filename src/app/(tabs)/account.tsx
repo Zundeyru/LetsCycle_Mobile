@@ -1,35 +1,102 @@
+/*
+ * TABLE OF CONTENTS
+ * 1.1 IMPORT SECTION
+ * 1.2 EXPORT DEFAULT FUNCTION
+ *     2.1 STATE
+ *     2.2 FUNCTION
+ *     2.4 MAIN RENDER
+ * 1.3 STYLESHEET SECTION
+ */
+
+// 1.1 IMPORT SECTION
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PhotoSourceModal } from '@/components/account/PhotoSourceModal';
+import { ProfileAvatar } from '@/components/account/ProfileAvatar';
 import { Card } from '@/components/common/Card';
-import { UserAvatar } from '@/components/common/UserAvatar';
 import { useAuth } from '@/context/AuthContext';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
-import { ProfileApi } from '@/lib/api/profileApi';
-import { isAuthError } from '@/shared/errors';
+import { useProfilePhoto } from '@/hooks/useProfilePhoto';
+import { useResponsive } from '@/hooks/useResponsive';
+import { ProfileService } from '@/lib/supabase/profileService';
+import { UnreadBadge } from '@/components/navigation/UnreadBadge';
+import { errorMessage } from '@/shared/errors';
+import { useAppStore } from '@/store/appStore';
 
-const accountLinks = [
-  { label: 'Data diri', icon: 'account-edit-outline' as const },
-  { label: 'Riwayat setoran', icon: 'history' as const },
-  { label: 'Bantuan dan informasi', icon: 'help-circle-outline' as const },
+type IconName = 'shield-account-outline' | 'bell-outline' | 'storefront-outline' | 'receipt-text-outline' | 'cart-outline' | 'heart-outline' | 'map-marker-outline' | 'account-edit-outline' | 'cog-outline' | 'history' | 'help-circle-outline';
+type AccountLink = { label: string; icon: IconName; href?: Href; showUnread?: boolean };
+
+/** Satu akun untuk membeli dan berjualan: toko dikelola lewat "Toko Saya" (tanpa tombol ganti mode). */
+const shoppingLinks: AccountLink[] = [
+  { label: 'Notifikasi', icon: 'bell-outline', href: '/notifications', showUnread: true },
+  { label: 'Toko Saya', icon: 'storefront-outline', href: '/shop' },
+  { label: 'Pesanan Saya', icon: 'receipt-text-outline', href: '/orders' },
+  { label: 'Keranjang', icon: 'cart-outline', href: '/cart' },
+  { label: 'Wishlist', icon: 'heart-outline', href: '/wishlist' },
+  { label: 'Alamat Saya', icon: 'map-marker-outline', href: '/addresses' },
 ];
 
+/** Hanya tampil untuk role admin (app_metadata.role); database tetap menolak non-admin. */
+const adminLinks: AccountLink[] = [{ label: 'Panel Admin', icon: 'shield-account-outline', href: '/admin' }];
+
+const accountLinks: AccountLink[] = [
+  { label: 'Edit Profil', icon: 'account-edit-outline', href: '/profile/edit' },
+  { label: 'Pengaturan', icon: 'cog-outline', href: '/settings' },
+  { label: 'Riwayat setoran', icon: 'history', href: '/(tabs)/deposits' },
+  { label: 'Bantuan dan informasi', icon: 'help-circle-outline' },
+];
+
+function LinkList({ links }: { links: AccountLink[] }) {
+  const unread = useAppStore((state) => state.unreadCount);
+  return (
+    <View style={styles.linkList}>
+      {links.map((link) => {
+        const href = link.href;
+        return (
+          <Pressable
+            key={link.label}
+            accessibilityRole={href ? 'link' : 'text'}
+            disabled={!href}
+            onPress={() => href && router.push(href)}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Card padded={false} style={styles.linkCard}>
+              <View style={styles.linkIcon}>
+                <MaterialCommunityIcons name={link.icon} size={20} color={Colors.primary} />
+              </View>
+              <Text style={styles.linkText}>{link.label}</Text>
+              {link.showUnread && <UnreadBadge count={unread} />}
+              {href ? <MaterialCommunityIcons name="chevron-right" size={20} color="#94A39A" /> : <Text style={styles.soon}>Segera</Text>}
+            </Card>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// 1.2 EXPORT DEFAULT FUNCTION
 export default function AccountScreen() {
-  const { user, logout, updateUser } = useAuth();
+  // 2.1 STATE
+  const { user, isAdmin, logout, updateUser } = useAuth();
+  const photo = useProfilePhoto();
   const [logoutError, setLogoutError] = useState('');
   const [avatarError, setAvatarError] = useState('');
   const [removingAvatar, setRemovingAvatar] = useState(false);
+  const { bottomInset } = useResponsive();
 
+  // 2.2 FUNCTION
   const removeAvatar = async () => {
+    if (!user) return;
     setAvatarError('');
     setRemovingAvatar(true);
     try {
-      updateUser(await ProfileApi.removeAvatar());
+      updateUser(await ProfileService.removeAvatar(user));
     } catch (error) {
-      setAvatarError(isAuthError(error) ? error.message : 'Gagal menghapus foto profil.');
+      setAvatarError(errorMessage(error, 'Gagal menghapus foto profil.'));
     } finally {
       setRemovingAvatar(false);
     }
@@ -51,30 +118,22 @@ export default function AccountScreen() {
     setLogoutError('');
     try {
       await logout();
+      // replace: layar Akun dikeluarkan dari riwayat, jadi tombol back tidak membukanya lagi.
       router.replace('/(auth)/login');
     } catch (error) {
       setLogoutError(error instanceof Error ? error.message : 'Tidak dapat keluar dari akun.');
     }
   };
 
+  // 2.4 MAIN RENDER
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}>
         <Text style={styles.eyebrow}>AKUN LETCYCLE</Text>
         <Text style={styles.title}>Profil</Text>
 
         <Card style={styles.profile}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ganti foto profil dengan kamera"
-            disabled={!user}
-            onPress={() => router.push({ pathname: '/camera', params: { purpose: 'avatar' } })}
-            style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}>
-            <UserAvatar size={64} />
-            <View style={styles.cameraBadge}>
-              <MaterialCommunityIcons name="camera" size={13} color="#fff" />
-            </View>
-          </Pressable>
+          <ProfileAvatar previewUri={photo.pickedUri} disabled={!user || photo.isSaving} onPress={photo.openModal} />
           <View style={styles.profileCopy}>
             <Text style={styles.name}>{user?.name ?? 'Pengguna'}</Text>
             <Text style={styles.email}>{user?.email ?? 'Akun belum tersedia'}</Text>
@@ -87,24 +146,32 @@ export default function AccountScreen() {
                 <Text style={styles.removeAvatar}>{removingAvatar ? 'Menghapus foto...' : 'Hapus foto profil'}</Text>
               </Pressable>
             ) : (
-              <Text style={styles.avatarHint}>Ketuk foto untuk memotret foto profil</Text>
+              <Text style={styles.avatarHint}>Ketuk foto untuk menggantinya</Text>
             )}
           </View>
         </Card>
+        <PhotoSourceModal
+          visible={photo.isModalOpen}
+          onClose={photo.closeModal}
+          onTakePhoto={photo.takePhoto}
+          onPickFromGallery={() => void photo.pickFromGallery()}
+        />
+        {photo.isSaving && <Text style={styles.saving}>Menyimpan foto profil...</Text>}
+        {photo.error ? <Text accessibilityRole="alert" style={styles.error}>{photo.error}</Text> : null}
         {avatarError ? <Text accessibilityRole="alert" style={styles.error}>{avatarError}</Text> : null}
 
+        <Text style={styles.sectionTitle}>Belanja & toko</Text>
+        <LinkList links={shoppingLinks} />
+
+        {isAdmin && (
+          <>
+            <Text style={styles.sectionTitle}>Admin</Text>
+            <LinkList links={adminLinks} />
+          </>
+        )}
+
         <Text style={styles.sectionTitle}>Pengaturan akun</Text>
-        <View style={styles.linkList}>
-          {accountLinks.map((link) => (
-            <Card key={link.label} padded={false} style={styles.linkCard}>
-              <View style={styles.linkIcon}>
-                <MaterialCommunityIcons name={link.icon} size={19} color={Colors.primary} />
-              </View>
-              <Text style={styles.linkText}>{link.label}</Text>
-              <MaterialCommunityIcons name="chevron-right" size={19} color="#94A39A" />
-            </Card>
-          ))}
-        </View>
+        <LinkList links={accountLinks} />
 
         <Pressable
           accessibilityRole="button"
@@ -120,29 +187,30 @@ export default function AccountScreen() {
   );
 }
 
+// 1.3 STYLESHEET SECTION
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xl, paddingBottom: 125 },
-  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 9, letterSpacing: 1.2 },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xl },
+  eyebrow: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11, letterSpacing: 1.2 },
   title: { marginTop: Spacing.sm, marginBottom: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 29 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  avatarButton: { borderRadius: Radius.pill },
-  cameraBadge: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary, borderWidth: 2, borderColor: Colors.surface },
-  avatarHint: { marginTop: 4, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 8 },
-  removeAvatar: { marginTop: 4, color: Colors.danger, fontFamily: FontFamily.medium, fontSize: 9 },
+  saving: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
+  avatarHint: { marginTop: 4, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  removeAvatar: { marginTop: 4, color: Colors.danger, fontFamily: FontFamily.medium, fontSize: 13 },
   profileCopy: { flex: 1, gap: 4 },
-  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 13 },
-  email: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 9 },
+  name: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
+  email: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  memberText: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 8 },
-  sectionTitle: { marginTop: Spacing.xxl, marginBottom: Spacing.md, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  memberText: { color: Colors.primary, fontFamily: FontFamily.medium, fontSize: 12 },
+  sectionTitle: { marginTop: Spacing.xxl, marginBottom: Spacing.md, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 16 },
   linkList: { gap: Spacing.md },
   linkCard: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg },
   linkIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
-  linkText: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: 10 },
+  linkText: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
+  soon: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
   logout: { minHeight: 54, marginTop: Spacing.xxl, paddingHorizontal: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Radius.sm, backgroundColor: '#F8E9E6' },
-  logoutText: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 11 },
-  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: 10 },
-  version: { marginTop: Spacing.xl, color: '#99A49D', fontFamily: FontFamily.body, fontSize: 9, textAlign: 'center' },
+  logoutText: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 14 },
+  error: { marginTop: Spacing.sm, color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  version: { marginTop: Spacing.xl, color: '#99A49D', fontFamily: FontFamily.body, fontSize: 12, textAlign: 'center' },
   pressed: { opacity: 0.75 },
 });

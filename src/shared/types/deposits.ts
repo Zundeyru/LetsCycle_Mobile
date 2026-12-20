@@ -1,29 +1,26 @@
-import type { WasteCategoryId } from '@/shared/wasteCategories';
+import type { DepositStatus } from '@/shared/types/supabase';
 
-export type DepositStatus = 'scheduled' | 'completed';
+export type { DepositStatus };
 
-/** Data setoran yang dikirim ke client. */
+/** Data setoran yang dipakai UI (hasil mapping dari baris deposits + relasinya). */
 export interface DepositDto {
   id: string;
-  categoryId: WasteCategoryId;
+  categoryId: number;
+  categoryName: string;
   weightKg: number;
   note: string | null;
   status: DepositStatus;
-  /** Estimasi uang (rupiah) = berat x harga per kg; null bila kategori tanpa harga tetap. */
-  estimatedValue: number | null;
+  /** Rupiah, dihitung database (berat x harga per kg). */
+  estimatedValue: number;
+  tpsName: string | null;
+  /** Ada foto bukti sampah (bucket privat deposit-photos). */
+  hasPhoto: boolean;
   createdAt: string;
 }
 
 export interface CreateDepositRequest {
-  categoryId: WasteCategoryId;
+  categoryId: number;
   weightKg: number;
+  tpsLocationId?: number | null;
   note?: string;
-}
-
-export interface DepositListResponse {
-  deposits: DepositDto[];
-}
-
-export interface DepositResponse {
-  deposit: DepositDto;
 }

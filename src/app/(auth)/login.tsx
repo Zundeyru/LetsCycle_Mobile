@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,11 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useAuth } from '@/context/AuthContext';
-import { AuthError } from '@/shared/errors';
+import { errorMessage } from '@/shared/errors';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, sessionMessage, clearSessionMessage } = useAuth();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,12 +20,13 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setError('');
+    clearSessionMessage();
     setLoading(true);
     try {
+      // Setelah berhasil, route guard di _layout membuka layar asal (returnTo) atau Beranda.
       await login(email, password);
-      router.replace('/(tabs)');
     } catch (requestError) {
-      setError(requestError instanceof AuthError ? requestError.message : 'Tidak dapat masuk. Coba lagi.');
+      setError(errorMessage(requestError, 'Tidak dapat masuk. Coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -49,8 +51,14 @@ export default function LoginScreen() {
             </View>
             <Text style={styles.brandName}>LetCycle</Text>
           </View>
-          <Text style={styles.title}>Senang melihatmu lagi.</Text>
+          <Text accessibilityRole="header" style={styles.title}>Senang melihatmu lagi.</Text>
           <Text style={styles.subtitle}>Masuk untuk melanjutkan langkah baikmu.</Text>
+          {sessionMessage ? (
+            <View accessibilityRole="alert" style={styles.notice}>
+              <MaterialCommunityIcons name="information-outline" size={18} color={Colors.forest} />
+              <Text style={styles.noticeText}>{sessionMessage}</Text>
+            </View>
+          ) : null}
 
           <View style={styles.form}>
             <Input
@@ -80,13 +88,13 @@ export default function LoginScreen() {
 
           <View style={styles.registerPrompt}>
             <Text style={styles.promptText}>Belum punya akun?</Text>
-            <Link href="/(auth)/register" asChild>
+            <Link href={{ pathname: '/(auth)/register', params: returnTo ? { returnTo } : {} }} asChild>
               <Pressable>
                 <Text style={styles.registerLink}>Daftar sekarang</Text>
               </Pressable>
             </Link>
           </View>
-          <Text style={styles.note}>Akun tersimpan aman di server LetCycle.</Text>
+          <Text style={styles.note}>Satu akun untuk LetCycle Web dan aplikasi mobile.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -97,17 +105,19 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Colors.background },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.md, paddingBottom: Spacing.xxl },
-  back: { width: 42, height: 42, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
+  back: { width: 44, height: 44, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginTop: Spacing.lg, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
+  noticeText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 19 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: Spacing.section },
   brandIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryLight },
   brandName: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: 17 },
   title: { marginTop: Spacing.xl, color: Colors.forest, fontFamily: FontFamily.heading, fontSize: 32, lineHeight: 41 },
-  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  subtitle: { marginTop: Spacing.sm, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 14 },
   form: { gap: Spacing.lg, marginTop: Spacing.xxl },
-  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 12 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
   submit: { marginTop: Spacing.sm },
   registerPrompt: { flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: Spacing.xl },
-  promptText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 11 },
-  registerLink: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 11 },
-  note: { marginTop: 'auto', paddingTop: Spacing.section, color: '#91A098', fontFamily: FontFamily.body, fontSize: 9, textAlign: 'center' },
+  promptText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 13 },
+  registerLink: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: 13 },
+  note: { marginTop: 'auto', paddingTop: Spacing.section, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12, textAlign: 'center' },
 });

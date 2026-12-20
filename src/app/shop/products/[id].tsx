@@ -1,0 +1,250 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/Input';
+import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { StateView } from '@/components/common/StateView';
+import { ProductPhotosField } from '@/components/shop/ProductPhotosField';
+import { ShopGate } from '@/components/shop/ShopGate';
+import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { useDraftAutosave } from '@/hooks/useDraftAutosave';
+import { useQuery } from '@/hooks/useQuery';
+import { useResponsive } from '@/hooks/useResponsive';
+import { ProductService } from '@/lib/supabase/productService';
+import { SellerProductService } from '@/lib/supabase/sellerProductService';
+import { confirmAction, showMessage } from '@/lib/ui/dialogs';
+import { errorMessage } from '@/shared/errors';
+import type { EditableProduct, ProductFormValues, ProductPhoto } from '@/shared/types/shop';
+import { ShopValidator } from '@/shared/validators/shopValidator';
+import { useAppStore } from '@/store/appStore';
+
+const EMPTY: ProductFormValues = { categoryId: null, name: '', description: '', price: '', stock: '1', weightGram: '', sku: '', publish: true };
+const isEmptyDraft = (values: ProductFormValues) => !values.name.trim() && !values.description.trim() && !values.price.trim();
+
+export default function ProductEditorScreen() {
+  const { id: idParam } = useLocalSearchParams<{ id: string }>();
+  const isNew = idParam === 'new';
+  const id = Number(idParam);
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <ScreenHeader title={isNew ? 'Tambah produk' : 'Ubah produk'} fallbackHref="/shop/products" />
+      <ShopGate>
+        {(user) =>
+          isNew ? (
+            <ProductEditor userId={user.id} product={null} />
+          ) : Number.isInteger(id) && id > 0 ? (
+            <ExistingProduct userId={user.id} id={id} />
+          ) : (
+            <View style={styles.padded}>
+              <StateView status="empty" message="Produk tidak ditemukan." onRetry={() => router.back()} />
+            </View>
+          )
+        }
+      </ShopGate>
+    </SafeAreaView>
+  );
+}
+
+function ExistingProduct({ userId, id }: { userId: string; id: number }) {
+  const product = useQuery(`edit-product-${id}`, (signal) => SellerProductService.get(userId, id, signal), 'Gagal memuat produk.');
+  if (product.status === 'loading') return <ActivityIndicator size="large" color={Colors.primary} style={styles.loading} />;
+  if (product.status === 'error' || !product.data) {
+    return (
+      <View style={styles.padded}>
+        <StateView
+          status={product.status === 'error' ? 'error' : 'empty'}
+          message={product.status === 'error' ? product.error : 'Produk tidak ditemukan atau bukan milik tokomu.'}
+          onRetry={product.retry}
+        />
+      </View>
+    );
+  }
+  // key: form diisi ulang bila data produk dimuat ulang.
+  return <ProductEditor key={product.data.id} userId={userId} product={product.data} />;
+}
+
+function ProductEditor({ userId, product }: { userId: string; product: EditableProduct | null }) {
+  const { contentMaxWidth } = useResponsive();
+  const categories = useQuery('product-categories', ProductService.categories, 'Gagal memuat kategori.');
+  // Week 12: draf "Tambah Produk" (hanya produk baru) dipulihkan dari AsyncStorage. Foto tidak ikut disimpan
+  // karena berkas sementara kamera/galeri bisa sudah dihapus sistem saat aplikasi dibuka lagi.
+  const [initialDraft] = useState(() => (product ? null : (useAppStore.getState().productDrafts[userId] ?? null)));
+  const saveProductDraft = useAppStore((state) => state.saveProductDraft);
+  const [values, setValues] = useState<ProductFormValues>(product?.values ?? initialDraft ?? EMPTY);
+  const [draftRestored, setDraftRestored] = useState(!!initialDraft && !isEmptyDraft(initialDraft));
+  useDraftAutosave(values, (draft) => {
+    if (!product) saveProductDraft(userId, isEmptyDraft(draft) ? null : draft);
+  });
+  const [photos, setPhotos] = useState<ProductPhoto[]>(product?.photos ?? []);
+  const [saving, setSaving] = useState<'save' | 'delete' | null>(null);
+  const [error, setError] = useState('');
+  const takenDown = product?.status === 'taken_down';
+  const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
+
+  const save = async () => {
+    setError('');
+    try {
+      ShopValidator.product(values, photos.length); // Umpan balik cepat sebelum upload.
+    } catch (validationError) {
+      setError(errorMessage(validationError, 'Data produk belum lengkap.'));
+      return;
+    }
+    setSaving('save');
+    try {
+      if (product) await SellerProductService.update(userId, product, values, photos);
+      else {
+        await SellerProductService.create(userId, values, photos);
+        saveProductDraft(userId, null);
+      }
+      showMessage('Tersimpan', values.publish ? 'Produk tampil di Marketplace.' : 'Produk disimpan sebagai draf.');
+      router.back();
+    } catch (saveError) {
+      console.warn('Simpan produk gagal:', saveError);
+      setError(errorMessage(saveError, 'Gagal menyimpan produk. Coba lagi.'));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const remove = async () => {
+    if (!product) return;
+    if (!(await confirmAction('Hapus produk', `Hapus "${product.values.name}" beserta fotonya? Riwayat pesanan tetap tersimpan.`, 'Hapus', true))) return;
+    setSaving('delete');
+    try {
+      await SellerProductService.remove(product);
+      router.back();
+    } catch (removeError) {
+      setError(errorMessage(removeError, 'Gagal menghapus produk.'));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={[styles.scroll, { maxWidth: contentMaxWidth }]} keyboardShouldPersistTaps="handled">
+      {takenDown && (
+        <Text style={styles.warning}>
+          Produk ini diturunkan admin{product?.takedownReason ? `: ${product.takedownReason}` : ''}. Kamu masih bisa memperbaikinya, tetapi
+          hanya admin yang bisa menampilkannya lagi.
+        </Text>
+      )}
+      {draftRestored && (
+        <View style={styles.draftNotice}>
+          <Text style={styles.draftText}>Draf terakhir dipulihkan (foto perlu dipilih lagi).</Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => {
+              setValues(EMPTY);
+              setDraftRestored(false);
+              saveProductDraft(userId, null);
+            }}>
+            <Text style={styles.draftAction}>Buang</Text>
+          </Pressable>
+        </View>
+      )}
+      <ProductPhotosField photos={photos} onChange={setPhotos} disabled={saving !== null} />
+
+      <Text style={styles.label}>Kategori</Text>
+      {categories.status === 'error' ? (
+        <Pressable accessibilityRole="button" onPress={categories.retry}>
+          <Text style={styles.error}>{categories.error} Ketuk untuk coba lagi.</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          {(categories.data ?? []).map((category) => {
+            const selected = values.categoryId === category.id;
+            return (
+              <Pressable
+                key={category.id}
+                accessibilityRole="radio"
+                aria-checked={selected}
+                onPress={() => set('categoryId', category.id)}
+                style={[styles.chip, selected && styles.chipSelected]}>
+                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{category.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      <Input label="Nama produk" value={values.name} onChangeText={(text) => set('name', text)} autoCapitalize="sentences" maxLength={100} />
+      <Input
+        label="Deskripsi"
+        value={values.description}
+        onChangeText={(text) => set('description', text)}
+        autoCapitalize="sentences"
+        multiline
+        maxLength={2000}
+        placeholder="Bahan, ukuran, kondisi, cara perawatan (min. 10 karakter)"
+      />
+      <View style={styles.twoCols}>
+        <View style={styles.flex}>
+          <Input label="Harga (Rp)" value={values.price} onChangeText={(text) => set('price', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={9} />
+        </View>
+        <View style={styles.flex}>
+          <Input label="Stok" value={values.stock} onChangeText={(text) => set('stock', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
+        </View>
+      </View>
+      <View style={styles.twoCols}>
+        <View style={styles.flex}>
+          <Input label="Berat (gram, opsional)" value={values.weightGram} onChangeText={(text) => set('weightGram', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
+        </View>
+        <View style={styles.flex}>
+          <Input label="SKU (opsional)" value={values.sku} onChangeText={(text) => set('sku', text)} autoCapitalize="characters" maxLength={30} />
+        </View>
+      </View>
+
+      {!takenDown && (
+        <View style={styles.switchRow}>
+          <View style={styles.flex}>
+            <Text style={styles.switchLabel}>Tampilkan di Marketplace</Text>
+            <Text style={styles.hint}>Matikan untuk menyimpan sebagai draf.</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Tampilkan di Marketplace"
+            value={values.publish}
+            onValueChange={(value) => set('publish', value)}
+            trackColor={{ true: Colors.primary }}
+          />
+        </View>
+      )}
+
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      <Button loading={saving === 'save'} disabled={saving !== null} onPress={() => void save()}>
+        {product ? 'Simpan Perubahan' : 'Simpan Produk'}
+      </Button>
+      {product && (
+        <Button variant="light" loading={saving === 'delete'} disabled={saving !== null} onPress={() => void remove()}>
+          Hapus Produk
+        </Button>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: Colors.background },
+  padded: { padding: Spacing.xl },
+  loading: { marginTop: Spacing.section },
+  flex: { flex: 1 },
+  scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.section },
+  label: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: Spacing.lg, borderRadius: Radius.pill, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  chipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primary },
+  chipText: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 13 },
+  chipTextSelected: { color: Colors.surface },
+  twoCols: { flexDirection: 'row', gap: Spacing.md },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.surface },
+  switchLabel: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: 14 },
+  hint: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: 12 },
+  warning: { padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: '#F8E9E6', color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13, lineHeight: 19 },
+  error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: 13 },
+  draftNotice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
+  draftText: { flex: 1, color: Colors.forest, fontFamily: FontFamily.medium, fontSize: 13 },
+  draftAction: { color: Colors.danger, fontFamily: FontFamily.semiBold, fontSize: 13 },
+});

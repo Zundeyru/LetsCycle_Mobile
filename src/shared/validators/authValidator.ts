@@ -7,8 +7,8 @@ export const AuthLimits = {
   nameMax: 100,
   emailMax: 254,
   passwordMin: 8,
-  // Batas atas mencegah input raksasa membebani hashing di server.
-  passwordMax: 128,
+  // Batas atas Supabase Auth untuk kata sandi.
+  passwordMax: 72,
 } as const;
 
 function isString(value: unknown): value is string {
@@ -19,7 +19,7 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Dipakai di client (umpan balik cepat) dan di server (sumber kebenaran). */
+/** Umpan balik cepat sebelum request dikirim; Supabase Auth tetap memvalidasi ulang di server. */
 export class AuthValidator {
   static validateRegistration(input: Partial<Record<keyof RegisterRequest, unknown>>): RegisterRequest {
     const { name, email, password, confirmation } = input;

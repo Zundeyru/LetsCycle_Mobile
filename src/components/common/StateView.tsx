@@ -3,9 +3,11 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
-import type { ProductsStatus } from '@/hooks/useFetchProducts';
 
-type StateViewStatus = Exclude<ProductsStatus, 'success'>;
+/** Status tampilan data dari server (pola Week 9: memuat, gagal, offline, timeout, kosong). */
+export type DataStatus = 'loading' | 'checking' | 'retrying' | 'success' | 'error' | 'empty' | 'offline' | 'timeout';
+
+type StateViewStatus = Exclude<DataStatus, 'success'>;
 type ProgressStatus = Extract<StateViewStatus, 'loading' | 'checking' | 'retrying'>;
 type ResultStatus = Exclude<StateViewStatus, ProgressStatus>;
 
@@ -105,7 +107,7 @@ const styles = StyleSheet.create({
   message: {
     color: Colors.secondaryText,
     fontFamily: FontFamily.body,
-    fontSize: 11,
+    fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
   },

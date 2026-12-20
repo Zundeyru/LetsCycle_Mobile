@@ -1,13 +1,27 @@
-import type { AuthErrorCode } from '@/shared/errors';
+import type { UserRole } from '@/shared/types/supabase';
 
-/** Data akun yang aman dikirim ke client (tanpa hash password). */
-export interface PublicUser {
+/**
+ * Pengguna yang sedang masuk: gabungan akun Supabase Auth (email, role dari JWT) dan
+ * baris tabel profiles (nama, avatar, toko). Sama dengan model User di LetCycle Web.
+ */
+export interface AppUser {
   id: string;
-  name: string;
   email: string;
-  createdAt: string;
-  /** Path relatif foto profil (dengan versi untuk cache-busting), atau null. Butuh sesi login. */
+  name: string;
+  username: string | null;
+  phone: string | null;
+  /** Path di bucket avatars, mis. "<user_id>/avatar-123.jpg". */
+  avatarPath: string | null;
+  /** URL publik avatar (bucket avatars bersifat publik), atau null. */
   avatarUrl: string | null;
+  /** Dari app_metadata.role di JWT; hanya untuk tampilan, keamanan tetap di RLS. */
+  role: UserRole;
+  status: 'active' | 'suspended';
+  shopName: string | null;
+  shopCity: string | null;
+  shopDescription: string;
+  shopActive: boolean;
+  createdAt: string;
 }
 
 export interface RegisterRequest {
@@ -22,16 +36,7 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface AuthSessionResponse {
-  user: PublicUser;
-  token: string;
-  expiresAt: string;
-}
-
-export interface MeResponse {
-  user: PublicUser;
-}
-
-export interface ApiErrorBody {
-  error: { code: AuthErrorCode; message: string };
+export interface RegisterResult {
+  /** true bila project Supabase mewajibkan konfirmasi email sebelum bisa masuk. */
+  needsEmailConfirmation: boolean;
 }

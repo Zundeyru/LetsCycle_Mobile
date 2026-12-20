@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
-import { DepositsApi } from '@/lib/api/depositsApi';
+import { DepositService } from '@/lib/supabase/depositService';
 import { isAuthError } from '@/shared/errors';
 import type { CreateDepositRequest, DepositDto } from '@/shared/types/deposits';
 import { DepositValidator } from '@/shared/validators/depositValidator';
@@ -19,7 +19,7 @@ function showErrorAlert(title: string, message: string) {
 }
 
 /**
- * Catatan setoran sampah milik user yang login, lewat REST API LetsCycle (GET, POST, PATCH).
+ * Catatan setoran sampah milik user yang login, di tabel Supabase deposits (GET, POST, PATCH).
  * Semua request asinkron (async/await), jadi UI tetap responsif selama menunggu server;
  * fase loading / success / error disimpan di state untuk conditional rendering.
  */
@@ -35,7 +35,7 @@ export function useDeposits() {
   /** GET lalu simpan ke state. Hanya mengubah state setelah await. */
   const fetchInto = useCallback(async (controller: AbortController, mode: 'initial' | 'refresh') => {
     try {
-      const result = await DepositsApi.list(controller.signal);
+      const result = await DepositService.list(controller.signal);
       if (controller.signal.aborted) return;
       setDeposits(result);
       setStatus('success');
@@ -83,10 +83,10 @@ export function useDeposits() {
   const retry = useCallback(() => loadDeposits('initial'), [loadDeposits]);
 
   /** Mengembalikan true bila berhasil, agar layar bisa mengosongkan form. */
-  const addDeposit = useCallback(async (input: Partial<CreateDepositRequest>): Promise<boolean> => {
+  const addDeposit = useCallback(async (input: Partial<CreateDepositRequest>, photo?: { userId: string; uri: string }): Promise<boolean> => {
     let body: CreateDepositRequest;
     try {
-      // Validasi di client hanya untuk umpan balik cepat; server tetap memvalidasi ulang.
+      // Validasi di client hanya untuk umpan balik cepat; database tetap memvalidasi ulang.
       body = DepositValidator.validateCreate({ ...input });
     } catch (validationError) {
       showErrorAlert('Data belum lengkap', messageOf(validationError));
@@ -95,7 +95,7 @@ export function useDeposits() {
 
     setAdding(true);
     try {
-      const created = await DepositsApi.create(body);
+      const created = await DepositService.create(body, photo);
       setDeposits((current) => [created, ...current]);
       setStatus('success');
       return true;
@@ -108,6 +108,7 @@ export function useDeposits() {
   }, []);
 
   const toggleCompleted = useCallback(async (deposit: DepositDto) => {
+    if (deposit.status === 'cancelled') return; // Setoran batal tidak bisa diaktifkan lagi oleh user.
     const nextStatus = deposit.status === 'completed' ? 'scheduled' : 'completed';
     const setLocalStatus = (value: DepositDto['status']) =>
       setDeposits((current) => current.map((item) => (item.id === deposit.id ? { ...item, status: value } : item)));
@@ -116,7 +117,7 @@ export function useDeposits() {
     setLocalStatus(nextStatus);
     setUpdatingIds((current) => new Set(current).add(deposit.id));
     try {
-      await DepositsApi.setStatus(deposit.id, nextStatus);
+      await DepositService.setStatus(deposit.id, nextStatus);
     } catch (toggleError) {
       setLocalStatus(deposit.status);
       showErrorAlert('Gagal mengubah status', messageOf(toggleError));

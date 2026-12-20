@@ -4,14 +4,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
 import { Colors, FontFamily, Radius, Spacing } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 
 import { ForestArtwork } from './ForestArtwork';
 
 export function Hero() {
   const { user } = useAuth();
+  const { isTablet, isDesktop } = useResponsive();
 
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, isTablet && styles.heroWide, isDesktop && styles.heroDesktop]}>
       <ForestArtwork />
       <LinearGradient
         colors={['rgba(16, 49, 46, 0.22)', 'rgba(16, 49, 46, 0.72)']}
@@ -22,8 +24,10 @@ export function Hero() {
           <View style={styles.dot} />
           <Text style={styles.eyebrowText}>SIRKULAR DARI RUMAH</Text>
         </View>
-        <Text style={styles.title}>Ubah Sampah{'\n'}Menjadi Uang</Text>
-        <Text style={styles.description}>
+        <Text accessibilityRole="header" style={[styles.title, isDesktop && styles.titleDesktop]}>
+          Ubah Sampah{'\n'}Menjadi Uang
+        </Text>
+        <Text style={[styles.description, isTablet && styles.descriptionWide]}>
           Pilah sampah dengan mudah, setor di dekatmu, dan lihat dampak baiknya tumbuh setiap hari.
         </Text>
         <Pressable
@@ -60,6 +64,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#426c60',
   },
+  heroWide: { marginHorizontal: Spacing.xxl, minHeight: 460 },
+  heroDesktop: { minHeight: 500, marginTop: Spacing.xl },
+  titleDesktop: { fontSize: 56, lineHeight: 66 },
+  descriptionWide: { maxWidth: 520, fontSize: 15, lineHeight: 24 },
   content: { alignItems: 'center', paddingHorizontal: Spacing.xl, paddingVertical: 45 },
   eyebrow: {
     flexDirection: 'row',

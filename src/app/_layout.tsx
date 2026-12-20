@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useFonts } from 'expo-font';
-import { router, Stack, useSegments } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
@@ -10,8 +10,11 @@ import { Poppins_400Regular } from '@expo-google-fonts/poppins/400Regular';
 import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
 import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Button } from '@/components/common/Button';
+import { NotificationsBridge } from '@/components/notifications/NotificationsBridge';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { Colors, FontFamily, Spacing } from '@/constants/theme';
+import { safeReturnTo } from '@/lib/navigation/returnTo';
+import { useAppStore } from '@/store/appStore';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -38,25 +41,49 @@ export default function RootLayout() {
   );
 }
 
+/** Layar yang hanya boleh dibuka setelah masuk. Tamu diarahkan ke login lalu kembali ke sini. */
+const PROTECTED_TAB_ROUTES: Record<string, string> = { account: '/account' };
+const PROTECTED_STACK_ROUTES = new Set(['cart', 'checkout', 'orders', 'addresses', 'wishlist', 'shop', 'profile', 'notifications', 'admin']);
+
+/** Path saat ini dari segmen router, mis. ['orders', '[id]'] + { id: '12' } -> '/orders/12'. */
+function currentPath(segments: string[], params: Record<string, string | string[] | undefined>): string {
+  const parts = segments
+    .filter((segment) => segment !== 'index')
+    .map((segment) => (segment.startsWith('[') ? String(params[segment.slice(1, -1)] ?? '') : segment));
+  return `/${parts.join('/')}`;
+}
+
 function RootNavigator() {
   const { isReady, user, initializationError, retryInitialization } = useAuth();
   const segments = useSegments();
+  const params = useGlobalSearchParams<{ returnTo?: string }>();
+  const { returnTo } = params;
+  const hydrated = useAppStore((state) => state.hydrated);
 
+  // Route guard: tamu / user (admin memakai guard yang sama + cek role di layarnya).
   useEffect(() => {
     if (!isReady) return;
 
+    const protectedPath =
+      segments[0] === '(tabs)'
+        ? PROTECTED_TAB_ROUTES[segments.slice(1)[0] ?? '']
+        : PROTECTED_STACK_ROUTES.has(segments[0] ?? '')
+          ? currentPath(segments, params)
+          : undefined;
     if (segments[0] === '(auth)' && user) {
-      router.replace('/(tabs)');
-    } else if (segments[0] === '(tabs)' && segments.slice(1)[0] === 'account' && !user) {
-      router.replace('/(auth)/login');
+      // Baru saja masuk/daftar: kembali ke layar asal bila ada.
+      router.replace(safeReturnTo(returnTo) ?? '/(tabs)');
+    } else if (protectedPath && !user) {
+      router.replace({ pathname: '/(auth)/login', params: { returnTo: protectedPath } });
     }
-  }, [isReady, segments, user]);
+  }, [isReady, params, returnTo, segments, user]);
 
-  if (!isReady) {
+  // Week 12 hydration: tunggu sesi (SecureStore) DAN preferensi/draf (AsyncStorage) selesai dibaca.
+  if (!isReady || !hydrated) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={Colors.primary} size="large" />
-        <Text style={styles.loadingText}>Menyiapkan LetCycle...</Text>
+        <Text style={styles.loadingText}>{isReady ? 'Memulihkan preferensi & draf...' : 'Menyiapkan LetCycle...'}</Text>
       </View>
     );
   }
@@ -72,15 +99,43 @@ function RootNavigator() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="(auth)" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen
-        name="camera"
-        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#000' } }}
-      />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(auth)" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="product/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="cart" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="checkout" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="orders/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="orders/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="addresses" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="wishlist" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/products/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/products/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/orders" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/balance" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="shop/settings" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="news/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="news/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/news/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/news/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/tps/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/tps/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/users" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen
+          name="camera"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#000' } }}
+        />
+      </Stack>
+      {/* Week 11: izin push, registrasi token, buka layar dari notifikasi, badge belum dibaca. */}
+      <NotificationsBridge />
+    </>
   );
 }
 

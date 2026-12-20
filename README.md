@@ -59,6 +59,20 @@ Semua endpoint `/api/photos` dan `/api/profile` butuh sesi login (header `Author
 
 Sukses mengembalikan JSON data; gagal mengembalikan `{ "error": { "code", "message" } }` dengan status 400/401/409/413/429/500.
 
+## Tampilan responsif (HP, tablet, desktop/Mac)
+
+`src/hooks/useResponsive.ts` membaca lebar layar (`useWindowDimensions`, ikut berubah saat jendela browser diubah
+ukurannya atau perangkat diputar) dengan tiga ukuran:
+
+| Ukuran | Lebar | Tata letak |
+| --- | --- | --- |
+| HP | < 768 px | Satu kolom, tab bar mengambang di bawah |
+| Tablet | ≥ 768 px | Grid 3–4 kolom, beberapa section berdampingan |
+| Desktop / laptop / Mac (web) | ≥ 1024 px | Sidebar navigasi di kiri (`SideNav`), konten sampai 1120 px, Setoran & Lokasi dua kolom |
+
+Orientasi di `app.json` adalah `default`, jadi tablet/iPad juga bisa dipakai landscape. Di desktop/Mac aplikasi
+dibuka sebagai web: `npx expo start` lalu tekan `w`.
+
 ## Week 8: Catatan Setoran Async (tab Setoran)
 
 Tab **Setoran** mencatat setoran sampah user (kategori + berat) dan menghitung estimasi uang dari harga per kg.
@@ -82,6 +96,18 @@ Data disimpan di backend LetsCycle sendiri (butuh login), diakses dengan `fetch`
 Kode: `src/app/(tabs)/deposits.tsx` (UI), `src/hooks/useDeposits.ts` (state & logika), `src/lib/api/depositsApi.ts`
 (request), `src/server/services/DepositService.ts` (backend). Harga per kg ada di `src/shared/wasteCategories.ts`, dipakai
 bersama oleh Home, form setoran, dan server (estimasi dihitung di server agar tidak bisa dimanipulasi).
+
+## Week 12: State management & lifecycle
+
+- **Auth & profil** tetap memakai **Context API** (`src/context/AuthContext.tsx`).
+- **Store global** memakai **Zustand** (`src/store/appStore.ts`), bukan Context kedua, karena: komponen hanya
+  berlangganan potongan state yang dipakai (badge keranjang berubah tidak me-render ulang seluruh aplikasi),
+  middleware `persist` + AsyncStorage sudah menangani penyimpanan & hydration, dan store bisa dibaca di luar
+  komponen (logout, efek notifikasi). Isinya: jumlah keranjang, notifikasi belum dibaca, preferensi, draf
+  Setoran & Tambah Produk, filter Marketplace. **Tidak ada mode pembeli/penjual** — satu akun belanja dan
+  mengelola toko lewat menu Toko Saya.
+- Token/sesi **tidak** pernah masuk AsyncStorage (supabase-js menyimpannya di SecureStore).
+- Rincian daftar state, cakupan, dan cara demo: [docs/week12-state.md](docs/week12-state.md).
 
 ## Keamanan
 

@@ -1,18 +1,18 @@
 import { AuthError } from '@/shared/errors';
-import type { CreateDepositRequest, DepositStatus } from '@/shared/types/deposits';
-import { findWasteCategory } from '@/shared/wasteCategories';
+import type { CreateDepositRequest } from '@/shared/types/deposits';
 
+/** Sama dengan constraint tabel deposits di migrasi Supabase. */
 export const DepositLimits = {
   minWeightKg: 0.1,
-  maxWeightKg: 100,
-  noteMax: 120,
+  maxWeightKg: 500,
+  noteMax: 300,
 } as const;
 
-/** Dipakai di client (umpan balik cepat) dan di server (sumber kebenaran). */
+/** Umpan balik cepat sebelum request; database tetap memvalidasi ulang (constraint + trigger). */
 export class DepositValidator {
-  static validateCreate(input: Record<string, unknown>): CreateDepositRequest {
-    const category = typeof input.categoryId === 'string' ? findWasteCategory(input.categoryId) : undefined;
-    if (!category) throw new AuthError('Pilih kategori sampah.', 'VALIDATION');
+  static validateCreate(input: Partial<Record<keyof CreateDepositRequest, unknown>>): CreateDepositRequest {
+    const categoryId = typeof input.categoryId === 'number' ? input.categoryId : Number.NaN;
+    if (!Number.isInteger(categoryId) || categoryId <= 0) throw new AuthError('Pilih kategori sampah.', 'VALIDATION');
 
     const weightKg = typeof input.weightKg === 'number' ? input.weightKg : Number.NaN;
     if (!Number.isFinite(weightKg) || weightKg < DepositLimits.minWeightKg || weightKg > DepositLimits.maxWeightKg) {
@@ -29,19 +29,11 @@ export class DepositValidator {
       if (note.length > DepositLimits.noteMax) {
         throw new AuthError(`Catatan maksimal ${DepositLimits.noteMax} karakter.`, 'VALIDATION');
       }
-      if (/[\u0000-\u001f\u007f<>]/.test(note)) {
-        throw new AuthError('Catatan mengandung karakter yang tidak diizinkan.', 'VALIDATION');
-      }
     }
 
-    // Dibulatkan ke 0,1 kg agar konsisten dengan timbangan bank sampah.
-    return { categoryId: category.id, weightKg: Math.round(weightKg * 10) / 10, note: note || undefined };
-  }
+    const tpsLocationId = typeof input.tpsLocationId === 'number' ? input.tpsLocationId : null;
 
-  static validateStatus(input: Record<string, unknown>): DepositStatus {
-    if (input.status !== 'scheduled' && input.status !== 'completed') {
-      throw new AuthError('Status setoran tidak valid.', 'VALIDATION');
-    }
-    return input.status;
+    // Dibulatkan ke 0,01 kg sesuai kolom numeric(6,2).
+    return { categoryId, weightKg: Math.round(weightKg * 100) / 100, tpsLocationId, note: note || undefined };
   }
 }
