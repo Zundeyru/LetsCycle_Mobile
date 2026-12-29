@@ -8,11 +8,14 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 
-type IconName = 'newspaper-variant-multiple-outline' | 'map-marker-multiple-outline' | 'account-group-outline' | 'truck-delivery-outline' | 'bank-transfer';
+type IconName = 'newspaper-variant-multiple-outline' | 'map-marker-multiple-outline' | 'account-group-outline' | 'truck-delivery-outline' | 'bank-transfer' | 'bell-check-outline' | 'chart-line' | 'tune-variant';
 const MENU: { label: string; hint: string; icon: IconName; href: Href }[] = [
   { label: 'Berita', hint: 'Tulis, sunting, terbitkan berita', icon: 'newspaper-variant-multiple-outline', href: '/admin/news' },
   { label: 'Lokasi TPS', hint: 'Tambah/ubah titik setor (bisa pakai GPS)', icon: 'map-marker-multiple-outline', href: '/admin/tps' },
   { label: 'Pengguna', hint: 'Tangguhkan atau aktifkan akun', icon: 'account-group-outline', href: '/admin/users' },
+  { label: 'Pendapatan', hint: 'Biaya admin dari pesanan selesai, ongkir terpisah', icon: 'chart-line', href: '/admin/revenue' },
+  { label: 'Tarif & biaya', hint: 'Tarif ongkir per kg dan persentase biaya admin', icon: 'tune-variant', href: '/admin/fees' },
+  { label: 'Cek notifikasi', hint: 'Status push, HP terdaftar, kiriman terakhir & galatnya', icon: 'bell-check-outline', href: '/admin/notifications' },
   { label: 'Penarikan', hint: 'Transfer manual saldo penjual, catat referensi', icon: 'bank-transfer', href: '/admin/withdrawals' },
   { label: 'Kurir', hint: 'Jadikan pengguna kurir LetCycle atau nonaktifkan', icon: 'truck-delivery-outline', href: '/admin/couriers' },
 ];

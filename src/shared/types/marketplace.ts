@@ -116,6 +116,11 @@ export interface OrderDto {
   /** true = dibayar dengan uang simulasi lama (sebelum QRIS); ditampilkan berlabel "Simulasi". */
   paidWithSimulation: boolean;
   paymentMethod: 'simulasi' | 'qris' | null;
+  /** Biaya admin LetCycle yang dipotong dari penjual. Hanya ditampilkan ke penjual. */
+  adminFee: number;
+  adminFeePercent: number;
+  /** Biaya layanan LetCycle yang dibayar pembeli (sudah termasuk di total; pesanan lama: 0). */
+  buyerFee: number;
   /** Rincian ongkir yang dihitung database saat checkout (null untuk pesanan lama). */
   shipping: {
     zone: ShippingZone | null;
@@ -135,11 +140,15 @@ export interface ShippingQuoteDto {
   originCity: string;
   destinationCity: string;
   zone: ShippingZone;
-  service: 'reguler' | 'kargo';
+  /** Hanya pesanan/quote lama; ongkir baru tidak lagi membedakan Reguler/Kargo. */
+  service: 'reguler' | 'kargo' | null;
   actualWeightKg: number;
   volumeWeightKg: number;
   billableWeightKg: number;
   ratePerKg: number;
   shippingFee: number;
   subtotal: number;
+  /** Biaya layanan pembeli untuk toko ini (RPC buyer_fee_quote, dihitung database). */
+  buyerFee: number;
+  buyerFeePercent: number;
 }

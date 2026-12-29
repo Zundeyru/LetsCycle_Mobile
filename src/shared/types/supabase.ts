@@ -121,6 +121,9 @@ export interface OrderRow {
   shipping_service: 'reguler' | 'kargo' | null;
   billable_weight_kg: number | null;
   shipping_rate_per_kg: number | null;
+  /** Biaya admin LetCycle yang dikunci saat checkout (pesanan lama: 0). */
+  admin_fee: number;
+  admin_fee_percent: number | string;
 }
 
 export type PaymentEnvironment = 'dummy' | 'sandbox' | 'production';

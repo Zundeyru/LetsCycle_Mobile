@@ -22,28 +22,46 @@ import { errorMessage } from '@/shared/errors';
 import { formatRupiah } from '@/shared/format';
 import { SHIPPING_ZONE_LABEL, ShippingService } from '@/lib/supabase/shippingService';
 import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
+import { kgText } from '@/shared/shipping';
 import type { ShippingQuoteDto } from '@/shared/types/marketplace';
 
-const kg = (value: number) => `${value.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg`;
-
-/** Satu baris ongkir per toko, angka asli dari shipping_quote (database). */
-function ShippingLine({ quote }: { quote: ShippingQuoteDto }) {
-  const byVolume = quote.volumeWeightKg > quote.actualWeightKg;
+/** "Ongkir · Malang → Surabaya · 2 kg × Rp6.000 = Rp12.000" — angka dari shipping_quote (database). */
+function ShippingLine({ quote, divisor }: { quote: ShippingQuoteDto; divisor: number | null }) {
+  const [open, setOpen] = useState(false);
+  const capped = quote.shippingFee < quote.billableWeightKg * quote.ratePerKg;
   return (
-    <View style={styles.quote} accessible>
+    <View style={styles.quote}>
       <View style={styles.line}>
         <Text style={styles.quoteShop} numberOfLines={1}>
-          Ongkir {quote.shopName}
+          {quote.shopName}
         </Text>
         <Text style={styles.lineValue}>{formatRupiah(quote.shippingFee)}</Text>
       </View>
       <Text style={styles.quoteDetail}>
-        {quote.originCity} → {quote.destinationCity} · {SHIPPING_ZONE_LABEL[quote.zone]}
+        Ongkir · {quote.originCity} → {quote.destinationCity} · {quote.billableWeightKg} kg × {formatRupiah(quote.ratePerKg)} ={' '}
+        {formatRupiah(quote.shippingFee)}
       </Text>
-      <Text style={styles.quoteDetail}>
-        {quote.service === 'kargo' ? 'Kargo' : 'Reguler'} · {quote.billableWeightKg} kg × {formatRupiah(quote.ratePerKg)}/kg
-        {byVolume ? ` (berat volume ${kg(quote.volumeWeightKg)} > timbangan ${kg(quote.actualWeightKg)})` : ` (berat ${kg(quote.actualWeightKg)}, dibulatkan ke atas)`}
-      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        hitSlop={8}
+        onPress={() => setOpen((value) => !value)}
+        style={styles.whyButton}>
+        <Text style={styles.whyText}>{open ? 'Tutup penjelasan' : 'Kenapa segini?'}</Text>
+      </Pressable>
+      {open && (
+        <View style={styles.whyBox}>
+          <Text style={styles.quoteDetail}>
+            Wilayah {SHIPPING_ZONE_LABEL[quote.zone]}: {formatRupiah(quote.ratePerKg)} per kg.
+          </Text>
+          <Text style={styles.quoteDetail}>
+            Berat timbangan {kgText(quote.actualWeightKg)}; berat volume {kgText(quote.volumeWeightKg)}
+            {divisor ? ` (panjang × lebar × tinggi kemasan ÷ ${divisor.toLocaleString('id-ID')})` : ''}. Dipakai yang lebih besar,
+            dibulatkan ke atas, minimal 1 kg → {quote.billableWeightKg} kg.
+          </Text>
+          {capped && <Text style={styles.quoteDetail}>Ongkir dibatasi nilai maksimum yang diatur LetCycle.</Text>}
+        </View>
+      )}
     </View>
   );
 }
@@ -68,6 +86,7 @@ export default function CheckoutScreen() {
   const needsCity = !!selectedAddress && !selectedAddress.cityCode;
   // Ongkir dihitung DATABASE (shipping_quote); dimuat ulang saat alamat atau isi keranjang berubah.
   const cartKey = items.map((item) => `${item.productId}x${item.qty}`).join(',');
+  const shippingSettings = useQuery('shipping-settings', () => ShippingService.settings(), 'Gagal memuat pengaturan ongkir.');
   const quote = useQuery(
     addressId && items.length > 0 && !needsCity ? `quote-${addressId}-${cartKey}` : null,
     (signal) => ShippingService.quote(addressId ?? 0, signal),
@@ -75,6 +94,10 @@ export default function CheckoutScreen() {
   );
   const shipping = (quote.data ?? []).reduce((sum, row) => sum + row.shippingFee, 0);
   const quoteReady = quote.status === 'success';
+  // Biaya layanan pembeli per toko (buyer_fee_quote, database); ikut masuk total yang dibayar.
+  const serviceFee = (quote.data ?? []).reduce((sum, row) => sum + row.buyerFee, 0);
+  const serviceFeePercent = quote.data?.find((row) => row.buyerFee > 0)?.buyerFeePercent ?? 0;
+  const grandTotal = subtotal + shipping + serviceFee;
   // Kembali dari "Alamat Saya" (melengkapi kota) -> daftar alamat terbaru.
   useReloadOnRefocus(addresses.reload);
 
@@ -204,15 +227,23 @@ export default function CheckoutScreen() {
                   </Button>
                 </View>
               ) : (
-                (quote.data ?? []).map((row) => <ShippingLine key={row.sellerId} quote={row} />)
+                (quote.data ?? []).map((row) => <ShippingLine key={row.sellerId} quote={row} divisor={shippingSettings.data?.volumetricDivisor ?? null} />)
+              )}
+              {quoteReady && serviceFee > 0 && (
+                <View style={styles.line}>
+                  <Text style={styles.lineName}>
+                    Biaya layanan LetCycle ({serviceFeePercent.toLocaleString('id-ID')}% dari produk)
+                  </Text>
+                  <Text style={styles.lineValue}>{formatRupiah(serviceFee)}</Text>
+                </View>
               )}
               <View style={styles.line}>
                 <Text style={styles.totalLabel}>Total bayar</Text>
-                <Text style={styles.totalValue}>{quoteReady ? formatRupiah(subtotal + shipping) : '–'}</Text>
+                <Text style={styles.totalValue}>{quoteReady ? formatRupiah(grandTotal) : '–'}</Text>
               </View>
               <Text style={styles.note}>
-                Ongkir dihitung per toko: berat terbesar antara timbangan dan ukuran dus (p × l × t / 6.000), dibulatkan ke
-                atas, dikali tarif zona kota asal → tujuan. Pesanan dipisah per toko dan dibayar dengan QRIS, batas waktu bayar 24 jam.
+                Ongkir per toko = berat paket (kg, dibulatkan ke atas) × tarif wilayah kota asal → tujuan, dihitung oleh sistem.
+                {serviceFee > 0 ? ' Biaya layanan dihitung dari harga produk per toko.' : ''} Pesanan dipisah per toko dan dibayar dengan QRIS, batas waktu bayar 24 jam.
               </Text>
             </View>
           </ScrollView>
@@ -223,7 +254,7 @@ export default function CheckoutScreen() {
               </Text>
             )}
             <Button loading={placing} disabled={!addressId || blocked || showForm || !quoteReady} onPress={() => void placeOrder()}>
-              {quoteReady ? `Buat Pesanan · ${formatRupiah(subtotal + shipping)}` : 'Buat Pesanan'}
+              {quoteReady ? `Buat Pesanan · ${formatRupiah(grandTotal)}` : 'Buat Pesanan'}
             </Button>
           </View>
         </>
@@ -257,6 +288,9 @@ const styles = StyleSheet.create({
   quote: { gap: 2 },
   quoteShop: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
   quoteDetail: { color: Colors.textSecondary, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
+  whyButton: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  whyText: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
+  whyBox: { gap: Spacing.xs, padding: Spacing.sm, borderRadius: Radius.xs, backgroundColor: Colors.primaryLight },
   notice: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primarySoft },
   noticeText: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18 },

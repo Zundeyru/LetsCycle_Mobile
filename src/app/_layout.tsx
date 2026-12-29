@@ -177,6 +177,9 @@ function RootNavigator() {
         <Stack.Screen name="admin/users" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="admin/couriers" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="admin/withdrawals" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/notifications" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/revenue" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="admin/fees" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen
           name="camera"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#000' } }}

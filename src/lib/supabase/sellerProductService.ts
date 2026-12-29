@@ -135,7 +135,7 @@ export const SellerProductService = {
   },
 
   async create(userId: string, values: ProductFormValues, photos: ProductPhoto[]): Promise<number> {
-    const input = ShopValidator.product(values, photos.length);
+    const input = ShopValidator.product(values, photos.length, { requireWeight: true });
     // Simpan sebagai draf dulu; baru diaktifkan setelah foto tersimpan, agar tidak tampil tanpa foto.
     const { data, error } = await supabase
       .from('products')

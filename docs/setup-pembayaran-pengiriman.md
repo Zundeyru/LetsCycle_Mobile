@@ -14,23 +14,35 @@ Tautan dashboard di bawah langsung ke proyek LetCycle (`plnajhhocslogobtsext`).
 Buka **SQL Editor**: <https://supabase.com/dashboard/project/plnajhhocslogobtsext/sql/new>. Tempel isi
 setiap file, lalu tekan *Run*, satu per satu sesuai urutan. Semua aman dijalankan ulang.
 
-| # | File | Isi | Status di proyek live (23 Des 2026) |
+| # | File | Isi | Status di proyek live (diperiksa 29 Des 2026) |
 |---|---|---|---|
 | 1 | `20261220000000_mobile_additions.sql` | Tambahan mobile (notifications.data, dll.) | sudah |
-| 2 | `20261221000000_push_notifications.sql` | Push: token, preferensi, trigger `dispatch_push` | **belum** (kolom `push_tokens.prefs` belum ada) |
+| 2 | `20261221000000_push_notifications.sql` | Push: token, preferensi, trigger `dispatch_push` | sudah |
 | 3 | `20261222000000_home_stats.sql` | Statistik beranda | sudah |
-| 4 | `20261223000000_shipping_zones.sql` | 119 kota Jawa, pin alamat/toko, ongkir per kg × zona | sudah |
+| 4 | `20261223000000_shipping_zones.sql` | 119 kota Jawa, pin alamat/toko, ongkir per kg × zona (versi awal Reguler/Kargo) | sudah |
 | 5 | `20261224000000_cheaper_shipping_rates.sql` | Tarif ongkir lebih murah | sudah |
 | 6 | `20261225000000_payments_qris.sql` | Uang simulasi → Rp0, tabel `payments`, QRIS | sudah |
 | 7 | `20261226000000_shipments_couriers.sql` | Kurir, `shipments`, `shipment_events`, Realtime | sudah |
-| 8 | `20261227000000_withdrawals_manual.sql` | Tarik saldo manual + rekening khusus admin | **belum** |
+| 8 | `20261227000000_withdrawals_manual.sql` | Tarik saldo manual + rekening khusus admin | sudah |
+| 9 | `20261228000000_push_diagnostics.sql` | Jejak kiriman push (`push_deliveries`), receipt Expo, berita ke semua pengguna aktif, Panel Admin → Cek notifikasi | sudah |
+| 10 | `20261229000000_simple_shipping_per_kg.sql` | Ongkir sederhana: berat (kg, dibulatkan ke atas) × tarif wilayah Rp4.000 / Rp6.000 / Rp8.000, pembagi volume 5.000, tanpa Reguler/Kargo | sudah |
+| 11 | `20261230000000_admin_fee.sql` | Biaya admin 5% dari subtotal (dipotong dari penjual, dikunci di pesanan), `seller_balance` setelah potongan, Panel Admin → Pendapatan & Tarif & biaya | sudah |
+| 12 | `20261231000000_buyer_service_fee.sql` | Biaya layanan pembeli 5% dari subtotal (ditambahkan ke total & nominal QRIS, dikunci di pesanan), `buyer_fee_quote`, `admin_revenue_split`, `admin_update_fees` 5 argumen | sudah |
+| 13 | `20270101000000_show_sold_out_products.sql` | Produk stok habis tetap terlihat di marketplace (label "Stok habis", tidak bisa dibeli); draf & produk diturunkan admin tetap tersembunyi | **belum** |
+
+> **PERINGATAN urutan migrasi.** Beberapa migrasi mengganti fungsi yang sama:
+> `shipping_breakdown` (#4 → **#10**) dan `seller_balance` (#6 → #8 → **#11**), serta `admin_revenue` (#11 → **#12**). Menjalankan ulang migrasi lama
+> (#4, #6, #8, atau `setup.sql` milik web) **mengembalikan fungsi itu ke versi lama**: ongkir kembali Reguler/Kargo,
+> atau saldo tidak lagi dipotong biaya admin. Jalankan migrasi baru **paling akhir**, dan setiap kali menjalankan ulang
+> migrasi lama, **jalankan ulang #10, #11, dan #12** sesudahnya.
 
 Cek cepat setelah menjalankan:
 
 ```sql
-select payment_environment, rate_reguler_same_city, eta_days_same_city from public.app_settings;  -- sandbox, 5000, 1
-select count(*) from public.cities;                                                               -- 119
-select to_regclass('public.withdrawal_accounts');                                                 -- tidak null
+select payment_environment, rate_same_city, rate_same_province, rate_other_province, volumetric_divisor, admin_fee_percent, buyer_fee_percent
+from public.app_settings;                                        -- sandbox, 4000, 6000, 8000, 5000, 5.00, 5.00
+select count(*) from public.cities;                              -- 119
+select to_regclass('public.withdrawal_accounts'), to_regclass('public.push_deliveries');   -- keduanya tidak null
 ```
 
 **Catatan untuk web:** kalau `setup.sql` milik web dijalankan ulang, fungsi lama `request_withdrawal` (3 argumen)
@@ -74,11 +86,76 @@ Status live (23 Des 2026): kedua secret Sandbox tersimpan, dan ketiga fungsi pem
 Semua notifikasi (pesanan dibayar, tugas kurir, paket diantar, penarikan) disimpan di tabel `notifications`.
 Push ke HP dikirim lewat jalur Week 11: trigger `dispatch_push` → Edge Function `send-push` → Expo Push.
 
-Status live: **migrasi #2 belum dijalankan, `send-push` belum dideploy, dan secret-nya belum ada**. Akibatnya
-notifikasi hanya muncul di layar Notifikasi dalam aplikasi, tidak sebagai push. Migrasi #2 boleh dijalankan
-kapan saja: migrasi #4–#8 tidak bergantung padanya. Langkah lengkapnya ada di [week11-push.md](week11-push.md):
-Vault `send_push_url` dan `send_push_secret`, secret `SEND_PUSH_SECRET`, lalu
+Status live (pengecekan baca-saja 29 Des 2026):
+
+| Bagian | Hasil |
+|---|---|
+| Migrasi #2 (kolom `push_tokens.prefs`), trigger `news_notify_published` & `notifications_push` | ada, aktif |
+| Vault `send_push_url` (alamat benar) & `send_push_secret`; secret Edge Function `SEND_PUSH_SECRET` (sama) | ada |
+| `send-push` terdeploy; `dispatch_push` → `send-push` | ya; 34 panggilan HTTP 200 |
+| **HP terdaftar (`push_tokens`)** | **0** → `send-push` menjawab `{"sent":0,"reason":"no_tokens"}` |
+| Riwayat "Berita baru" 7 hari | 0, walau ada 1 berita terbit (fungsi lama hanya menulis untuk pemilik token) |
+
+**Titik putus:** belum ada HP yang terdaftar. Lembar izin hanya muncul sekali (tombol "Nanti" membuatnya tidak
+muncul lagi), dan kegagalan mengambil token tidak terlihat. Perbaikan (migrasi #9 + kode aplikasi):
+
+- Layar **Notifikasi** menampilkan ajakan **Izinkan notifikasi** (atau **Buka pengaturan HP** bila ditolak permanen)
+  selama HP belum terdaftar.
+- Berita terbit membuat riwayat untuk **semua pengguna aktif**; push hanya ke HP yang mengaktifkan kategori Berita;
+  berita yang diedit / diterbitkan ulang tidak dikirim lagi.
+- `send-push` mencatat setiap kiriman di `push_deliveries` (hanya admin): `no_tokens`, `request_error`,
+  `ticket_error`, `ticket_ok` → setelah ±15 menit **receipt** Expo → `receipt_ok` / `receipt_error`, beserta kodenya
+  (tanpa token lengkap). Tiket "ok" bukan bukti sampai ke HP.
+- **Panel Admin → Cek notifikasi**: status jalur, jumlah HP terdaftar, 10 kiriman terakhir + arti galatnya,
+  **Kirim uji ke HP ini**, dan **Cek tanda terima**.
+
+Setelah menjalankan migrasi #9, deploy ulang `send-push`:
 `npx supabase functions deploy send-push --no-verify-jwt --project-ref plnajhhocslogobtsext`.
+
+**Firebase untuk APK Android:** `google-services.json` di folder proyek (paket `com.letcycle.mobile`, proyek Firebase
+`letcycle-mobile`) dan `android.googleServicesFile` di `app.config.ts`. Kunci **FCM V1** dipasang di EAS (bukan di
+proyek): `npx eas-cli@latest credentials` → Android → production → Google Service Account → Manage your Google Service
+Account Key for Push Notifications (FCM V1) → Set up … → Upload a new service account key. Lalu build ulang:
+`npx eas-cli@latest build --profile preview --platform android`. Push jarak jauh tidak bisa diuji di Expo Go.
+
+## 4b. Ongkir & biaya admin
+
+**Ongkir** (migrasi #10, dihitung `shipping_breakdown` untuk `shipping_quote` dan `checkout`):
+
+```
+berat paket = yang lebih besar antara timbangan dan (panjang × lebar × tinggi cm ÷ 5.000), dibulatkan ke atas, minimal 1 kg
+ongkir      = berat paket × tarif wilayah   (sesama kota Rp4.000 · sesama provinsi Rp6.000 · beda provinsi Rp8.000 per kg)
+```
+
+Contoh beda provinsi: 25 kg dus 40×30×30 → Rp200.000 · 8 kg dus 70×50×40 (volume 28 kg) → Rp224.000 ·
+4 kg dus 30×30×20 → Rp32.000 · 0,8 kg dus 20×15×10 → Rp8.000. Pesanan lama tidak berubah.
+
+**Biaya admin di kedua pihak** (migrasi #11 dan #12), keduanya dari subtotal produk dan dikunci di pesanan saat checkout:
+
+- **Penjual**: biaya admin 5 %, dipotong dari bagian penjual (`orders.admin_fee`).
+- **Pembeli**: biaya layanan 5 %, ditambahkan ke tagihan (`orders.buyer_fee`; ikut di `orders.total` dan nominal QRIS).
+- Ongkir tidak kena biaya apa pun.
+
+```
+pembeli bayar  = subtotal + ongkir + biaya layanan     contoh: 25.000 + 6.000 + 1.250 = 32.250
+penjual terima = subtotal − biaya admin                        25.000 − 1.250 = 23.750
+LetCycle       = biaya admin + biaya layanan                   1.250 + 1.250 = 2.500
+```
+
+Untuk setiap pesanan: **diterima penjual + biaya admin + biaya layanan + ongkir = total bayar pembeli**. Keduanya menjadi
+pendapatan hanya saat pesanan selesai. Pesanan sebelum fitur ini: biaya 0 dan total tidak berubah.
+
+Admin mengubah tarif dan persentase di **Panel Admin → Tarif & biaya** (tercatat di log admin; berlaku untuk pesanan
+baru) dan melihat **Panel Admin → Pendapatan** (biaya admin penjual + biaya layanan pembeli, dirinci; ongkir terkumpul ditampilkan terpisah, bukan keuntungan).
+
+**Catatan untuk LetCycle Web (repo web tidak diubah):**
+- Halaman Keranjang/Checkout web masih menulis **ongkir flat Rp9.000** (`SHIPPING_PER_SHOP` di `CartPage.js` dan
+  `CheckoutPage.js`). Pesanan dari web tetap memakai ongkir dari database, tetapi angka yang dilihat pembeli web sebelum
+  memesan bisa berbeda.
+- Kartu "Pendapatan bulan ini" di Pesanan Masuk web menjumlahkan subtotal **tanpa** memotong biaya admin; untuk pesanan
+  baru angkanya lebih besar dari yang diterima penjual. Halaman Saldo web memakai `seller_balance()` sehingga sudah benar.
+- Checkout web belum menampilkan baris **biaya layanan**. Pesanan dari web tetap dikenai biaya layanan oleh database
+  (trigger), jadi total yang tampil di daftar pesanan web sudah benar, tetapi ringkasan sebelum memesan lebih kecil.
 
 ## 5. Kurir LetCycle
 
@@ -150,7 +227,7 @@ Ditulis apa adanya. "Belum diuji" berarti butuh HP sungguhan, email asli, atau t
 | Alamat & toko dengan pin → ongkir sesuai rumus | Database lolos (contoh: 2 kg × Rp7.000 = Rp14.000, sama di quote & checkout). UI dengan data live: **belum diuji** |
 | QRIS sandbox → lunas otomatis → notifikasi penjual | Database + webhook lolos; layar bayar lolos (data tiruan). Pembayaran sungguhan lewat simulator: **belum diuji** (belum ada pembayaran di live) |
 | Siap dijemput → notifikasi kurir → update langsung di HP pembeli | Database + layar lolos (data tiruan). Dua HP dengan Realtime: **belum diuji** (belum ada kurir di live) |
-| Diterima → saldo = subtotal → tarik → admin menandai ditransfer | Database + layar lolos. Live: **belum diuji** (migrasi #8 belum dijalankan) |
+| Diterima → saldo = subtotal → tarik → admin menandai ditransfer | Database + layar lolos. Live: **belum diuji** di HP (migrasi #8 sudah dijalankan) |
 | QR kedaluwarsa, pembayaran terlambat, webhook ganda | Database lolos (percobaan ke-2, `refund_needed` + admin diberi tahu, notifikasi tidak ganda) |
 | Pembeli tidak bisa menandai lunas; pengguna lain tidak bisa membaca data orang lain | Lolos di database uji **dan** live (baca-saja: `pay_order`/`payment_*`/UPDATE ditolak; pesanan, alamat, pin, notifikasi, penarikan hanya milik sendiri) |
 | Saldo semua akun lama Rp0, riwayat lama masih ada | Lolos di live (user & admin Rp0; 3 pesanan lama berlabel simulasi) |
@@ -163,3 +240,19 @@ Uji otomatis yang dijalankan:
 - uji layar web untuk Fase 1, 3, 4, dan 5;
 - 21 pemeriksaan baca-saja di database live;
 - uji web LetCycle.
+
+## 10. Uji akhir (29 Des 2026) — ongkir per kg, biaya admin, notifikasi
+
+Ditulis apa adanya. "Belum diuji" = belum ada bukti dari HP/pesanan sungguhan.
+
+| Skenario | Hasil |
+|---|---|
+| Push berita di APK: aplikasi terbuka, di latar belakang, ditutup → ketuk membuka berita | **Belum diuji**: belum ada kiriman "Berita baru" tercatat di `push_deliveries`. Notifikasi uji ke HP: tiket Expo ok (receipt belum dicek). HP terdaftar: 1 |
+| Push pesanan ke penjual dan tugas ke kurir | **Belum diuji**: belum ada kiriman tercatat sejak `send-push` versi baru |
+| Empat contoh ongkir; ongkir checkout = yang tersimpan di pesanan | Database (PGlite) lolos 4/4 + checkout = quote; layar web (ditiru) lolos. Pesanan sungguhan dengan rumus baru: **belum ada** |
+| Saldo penjual setelah potongan; saldo pesanan lama tidak berubah | Live: `seller_balance` = hitung ulang (tersedia Rp25.000, tertahan Rp75.000); semua pesanan lama biaya admin 0. Pesanan baru berbiaya admin: **belum ada** |
+| Pengguna biasa tidak bisa mengubah tarif, membaca pendapatan, membaca `push_deliveries` | Live: lolos (PATCH 0 baris, `admin_update_fees`/`admin_revenue`/`admin_push_health` → 403, `push_deliveries` 0 baris) |
+| Web masih bisa login, checkout, membuka halaman saldo | Login, Marketplace, Pesanan Masuk, Saldo (angka sama dengan `seller_balance`), halaman Checkout terbuka: lolos. **Menekan "Buat Pesanan" di web belum diuji** (akan membuat pesanan sungguhan). Ongkir web masih tertulis Rp9.000 (lihat 4b) |
+
+Uji otomatis: PGlite ongkir per kg 21/21, biaya admin 36/36, push_diagnostics 28/28, helper send-push 6/6; layar web
+Fase 2 11/11 dan Fase 3 11/11 (respons ditiru).

@@ -41,11 +41,12 @@ function timeline(order: OrderDto) {
   ].filter((step): step is { label: string; at: string } => step.at !== null);
 }
 
-/** "Reguler · sesama provinsi · 2 kg × Rp7.000/kg" — dari kolom yang disimpan database saat checkout. */
+/** "sesama provinsi · 2 kg × Rp6.000" — dari kolom yang disimpan database saat checkout (pesanan lama: + layanan). */
 function shippingDetail(order: OrderDto): string | null {
   const { service, zone, billableWeightKg, ratePerKg } = order.shipping;
-  if (!service || !zone || !billableWeightKg || !ratePerKg) return null;
-  return `${service === 'kargo' ? 'Kargo' : 'Reguler'} · ${SHIPPING_ZONE_LABEL[zone]} · ${billableWeightKg} kg × ${formatRupiah(ratePerKg)}/kg`;
+  if (!zone || !billableWeightKg || !ratePerKg) return null;
+  const legacyService = service ? `${service === 'kargo' ? 'Kargo' : 'Reguler'} · ` : '';
+  return `${legacyService}${SHIPPING_ZONE_LABEL[zone]} · ${billableWeightKg} kg × ${formatRupiah(ratePerKg)}`;
 }
 
 function paymentLabel(order: OrderDto): string {
@@ -251,6 +252,12 @@ export default function OrderDetailScreen() {
           {shipmentData?.distanceKm ? (
             <Text style={styles.caption}>Jarak ± {shipmentData.distanceKm.toLocaleString('id-ID')} km (garis lurus, perkiraan)</Text>
           ) : null}
+          {data.buyerFee > 0 && (
+            <View style={styles.rowBetween}>
+              <Text style={styles.text}>Biaya layanan LetCycle</Text>
+              <Text style={styles.text}>{formatRupiah(data.buyerFee)}</Text>
+            </View>
+          )}
           <View style={styles.rowBetween}>
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>{formatRupiah(data.total)}</Text>
@@ -259,6 +266,22 @@ export default function OrderDetailScreen() {
             <Text style={styles.text}>Metode bayar</Text>
             <Text style={styles.text}>{paymentLabel(data)}</Text>
           </View>
+          {isSeller && (
+            <View style={styles.sellerShare}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.text}>Biaya admin LetCycle ({data.adminFeePercent.toLocaleString('id-ID')}% dari produk)</Text>
+                <Text style={styles.text}>−{formatRupiah(data.adminFee)}</Text>
+              </View>
+              <View style={styles.rowBetween}>
+                <Text style={styles.textStrong}>Kamu terima</Text>
+                <Text style={styles.textStrong}>{formatRupiah(data.subtotal - data.adminFee)}</Text>
+              </View>
+              <Text style={styles.caption}>
+                Ongkir {formatRupiah(data.shippingFee)} untuk biaya pengiriman, tidak masuk saldo dan tidak kena potongan.
+                {data.buyerFee > 0 ? ` Biaya layanan ${formatRupiah(data.buyerFee)} dibayar pembeli ke LetCycle, tidak memotong bagianmu.` : ''}
+              </Text>
+            </View>
+          )}
         </Section>
 
         <Section title="Pengiriman">
@@ -438,6 +461,7 @@ const styles = StyleSheet.create({
   totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
   tracking: { marginTop: Spacing.sm, gap: Spacing.xs },
+  sellerShare: { gap: Spacing.xs, marginTop: Spacing.xs, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
   caption: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
   step: { flexDirection: 'row', gap: Spacing.md },
   stepRail: { width: 14, alignItems: 'center' },

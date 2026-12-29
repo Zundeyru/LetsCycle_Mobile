@@ -10,7 +10,7 @@ import { productImageUrl } from './productService';
 
 /** Pesanan + nama toko + item. FK ke profiles ada dua (pembeli & penjual), jadi nama FK disebut. */
 export const ORDER_COLUMNS =
-  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, payment_environment, payment_method, shipping_zone, shipping_service, billable_weight_kg, shipping_rate_per_kg, seller:profiles!orders_seller_id_fkey(shop_name, avatar_path), buyer:profiles!orders_buyer_id_fkey(full_name, avatar_path), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
+  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, payment_environment, payment_method, shipping_zone, shipping_service, billable_weight_kg, shipping_rate_per_kg, admin_fee, admin_fee_percent, seller:profiles!orders_seller_id_fkey(shop_name, avatar_path), buyer:profiles!orders_buyer_id_fkey(full_name, avatar_path), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
 
 export type OrderWithRelations = Omit<OrderRow, 'updated_at'> & {
   seller: { shop_name: string | null; avatar_path: string | null } | null;
@@ -51,6 +51,10 @@ export function toOrderDto(row: OrderWithRelations): OrderDto {
     cancelledAt: row.cancelled_at,
     paidWithSimulation: row.payment_environment === 'dummy',
     paymentMethod: row.payment_method,
+    adminFee: row.admin_fee ?? 0,
+    adminFeePercent: Number(row.admin_fee_percent ?? 0),
+    // total = subtotal + ongkir + biaya layanan pembeli (dihitung database); pesanan lama hasilnya 0.
+    buyerFee: Math.max(0, row.total - row.subtotal - row.shipping_fee),
     shipping: {
       zone: row.shipping_zone,
       service: row.shipping_service,

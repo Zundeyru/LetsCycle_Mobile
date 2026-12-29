@@ -16,9 +16,12 @@ import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProductService } from '@/lib/supabase/productService';
 import { SellerProductService } from '@/lib/supabase/sellerProductService';
+import { ShippingService } from '@/lib/supabase/shippingService';
 import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { errorMessage } from '@/shared/errors';
+import { formatRupiah } from '@/shared/format';
 import type { EditableProduct, ProductFormValues, ProductPhoto } from '@/shared/types/shop';
+import { chargeableWeight, kgText, PACKAGE_PRESETS, presetFor, type PackageKey } from '@/shared/shipping';
 import { ShopValidator } from '@/shared/validators/shopValidator';
 import { useAppStore } from '@/store/appStore';
 import { logger } from '@/lib/logger';
@@ -70,6 +73,28 @@ function ExistingProduct({ userId, id }: { userId: string; id: number }) {
   return <ProductEditor key={product.data.id} userId={userId} product={product.data} />;
 }
 
+/** "Dihitung 2 kg" + alasannya. Sama dengan rumus database; angka ongkir tetap dihitung database saat checkout. */
+function ChargeableWeightHint({ values, divisor }: { values: ProductFormValues; divisor: number | null }) {
+  if (!divisor) return null;
+  const gram = values.weightGram.trim() ? Number(values.weightGram) : null;
+  const dims = [values.lengthCm, values.widthCm, values.heightCm].map((value) => Number(value.trim() || 0));
+  const hasDims = dims.every((value) => value > 0);
+  const w = chargeableWeight(gram, hasDims ? { lengthCm: dims[0], widthCm: dims[1], heightCm: dims[2] } : null, divisor);
+  const volumeText = hasDims ? `berat volume ${kgText(w.volumeKg)} (${dims[0]}×${dims[1]}×${dims[2]} ÷ ${divisor.toLocaleString('id-ID')})` : 'tanpa ukuran kemasan';
+  const reason =
+    gram === null && !hasDims
+      ? 'Isi berat dan kemasan; tanpa keduanya ongkir dihitung minimal 1 kg.'
+      : w.basis === 'volume'
+        ? `Kemasannya besar: ${volumeText} lebih berat dari timbangan ${kgText(w.actualKg)}, lalu dibulatkan ke atas.`
+        : `Timbangan ${kgText(w.actualKg)} lebih berat dari ${volumeText}, lalu dibulatkan ke atas (minimal 1 kg).`;
+  return (
+    <View style={styles.chargeBox}>
+      <Text style={styles.chargeTitle}>Dihitung {w.billableKg} kg per barang</Text>
+      <Text style={styles.dimHint}>{reason}</Text>
+    </View>
+  );
+}
+
 function ProductEditor({ userId, product }: { userId: string; product: EditableProduct | null }) {
   const { contentMaxWidth } = useResponsive();
   const categories = useQuery('product-categories', ProductService.categories, 'Gagal memuat kategori.');
@@ -87,12 +112,16 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
   const [saving, setSaving] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState('');
   const takenDown = product?.status === 'taken_down';
+  const shipping = useQuery('shipping-settings', () => ShippingService.settings(), 'Gagal memuat pengaturan ongkir.');
+  const [packageKey, setPackageKey] = useState<PackageKey>(() =>
+    values.lengthCm || values.widthCm || values.heightCm ? presetFor(values.lengthCm, values.widthCm, values.heightCm) : 'custom',
+  );
   const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
 
   const save = async () => {
     setError('');
     try {
-      ShopValidator.product(values, photos.length); // Umpan balik cepat sebelum upload.
+      ShopValidator.product(values, photos.length, { requireWeight: !product }); // Umpan balik cepat sebelum upload.
     } catch (validationError) {
       setError(errorMessage(validationError, 'Data produk belum lengkap.'));
       return;
@@ -189,6 +218,13 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
       <View style={styles.twoCols}>
         <View style={styles.flex}>
           <Input label="Harga (Rp)" value={values.price} onChangeText={(text) => set('price', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={9} />
+          {shipping.data && Number(values.price) > 0 ? (
+            <Text style={styles.dimHint}>
+              Biaya admin {shipping.data.adminFeePercent.toLocaleString('id-ID')}% (−
+              {formatRupiah(Math.round((Number(values.price) * shipping.data.adminFeePercent) / 100))}) · Kamu terima{' '}
+              {formatRupiah(Number(values.price) - Math.round((Number(values.price) * shipping.data.adminFeePercent) / 100))} per barang
+            </Text>
+          ) : null}
         </View>
         <View style={styles.flex}>
           <Input label="Stok" value={values.stock} onChangeText={(text) => set('stock', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
@@ -196,13 +232,53 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
       </View>
       <View style={styles.twoCols}>
         <View style={styles.flex}>
-          <Input label="Berat (gram)" value={values.weightGram} onChangeText={(text) => set('weightGram', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
-          <Text style={styles.dimTitle}>Ukuran dus (cm)</Text>
+          <Input
+            label={product ? 'Berat (gram)' : 'Berat (gram) — wajib'}
+            value={values.weightGram}
+            onChangeText={(text) => set('weightGram', text.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Input label="SKU (opsional)" value={values.sku} onChangeText={(text) => set('sku', text)} autoCapitalize="characters" maxLength={30} />
+        </View>
+      </View>
+      {/* Kemasan & penjelasan berat: lebar penuh agar pilihan tidak tertumpuk. */}
+      <View style={styles.packageSection}>
+        <Text style={styles.dimTitle}>Kemasan</Text>
+        <View style={styles.packages} accessibilityRole="radiogroup">
+          {[...PACKAGE_PRESETS, { key: 'custom' as const, label: 'Ukuran sendiri', lengthCm: 0, widthCm: 0, heightCm: 0 }].map((preset) => {
+            const selected = packageKey === preset.key;
+            return (
+              <Pressable
+                key={preset.key}
+                accessibilityRole="radio"
+                aria-checked={selected}
+                accessibilityLabel={preset.key === 'custom' ? 'Ukuran sendiri' : `Kemasan ${preset.label} ${preset.lengthCm} kali ${preset.widthCm} kali ${preset.heightCm} sentimeter`}
+                onPress={() => {
+                  setPackageKey(preset.key);
+                  if (preset.key !== 'custom') {
+                    setValues((current) => ({ ...current, lengthCm: String(preset.lengthCm), widthCm: String(preset.widthCm), heightCm: String(preset.heightCm) }));
+                  }
+                }}
+                style={[styles.packageChip, selected && styles.packageChipSelected]}>
+                <Text style={[styles.packageLabel, selected && styles.packageLabelSelected]}>{preset.label}</Text>
+                {preset.key !== 'custom' && (
+                  <Text style={[styles.packageSize, selected && styles.packageLabelSelected]}>
+                    {preset.lengthCm}×{preset.widthCm}×{preset.heightCm} cm
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        {packageKey === 'custom' && (
           <View style={styles.dimRow}>
             {(['lengthCm', 'widthCm', 'heightCm'] as const).map((key, index) => (
               <View key={key} style={styles.dimCell}>
                 <Input
-                  label={['Panjang', 'Lebar', 'Tinggi'][index]}
+                  label={['Panjang (cm)', 'Lebar (cm)', 'Tinggi (cm)'][index]}
                   value={values[key]}
                   onChangeText={(text) => set(key, text.replace(/[^\d]/g, ''))}
                   keyboardType="number-pad"
@@ -211,14 +287,8 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
               </View>
             ))}
           </View>
-          <Text style={styles.dimHint}>
-            Ongkir memakai berat terbesar antara timbangan dan berat volume (p × l × t / 6.000). Isi berat dan ukuran dus
-            agar ongkir akurat; tanpa ukuran, ongkir dihitung dari berat timbangan saja.
-          </Text>
-        </View>
-        <View style={styles.flex}>
-          <Input label="SKU (opsional)" value={values.sku} onChangeText={(text) => set('sku', text)} autoCapitalize="characters" maxLength={30} />
-        </View>
+        )}
+        <ChargeableWeightHint values={values} divisor={shipping.data?.volumetricDivisor ?? null} />
       </View>
 
       {!takenDown && (
@@ -250,6 +320,15 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
 }
 
 const styles = StyleSheet.create({
+  packageSection: { gap: Spacing.sm },
+  packages: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  packageChip: { minWidth: 96, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.sm, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  packageChipSelected: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
+  packageLabel: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
+  packageLabelSelected: { color: Colors.primary },
+  packageSize: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
+  chargeBox: { gap: 2, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primaryLight },
+  chargeTitle: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   dimTitle: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
   dimRow: { flexDirection: 'row', gap: Spacing.sm },
   dimCell: { flex: 1 },

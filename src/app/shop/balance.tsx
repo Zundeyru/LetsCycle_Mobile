@@ -118,7 +118,7 @@ function Balance({ userId }: { userId: string }) {
         </View>
       </View>
       <Text style={styles.note}>
-        Saldo berasal dari subtotal pesanan yang sudah diterima pembeli (ongkir tidak termasuk). Saat kamu mengajukan penarikan, saldo langsung dicadangkan; admin LetCycle mentransfer secara manual dan mencatat nomor referensinya. Bila ditolak, saldo kembali.
+        Saldo berasal dari harga produk pesanan yang sudah diterima pembeli, dikurangi biaya admin LetCycle yang berlaku saat pesanan dibuat (ongkir tidak termasuk dan tidak dipotong). Saat kamu mengajukan penarikan, saldo langsung dicadangkan; admin LetCycle mentransfer secara manual dan mencatat nomor referensinya. Bila ditolak, saldo kembali.
       </Text>
 
       <View style={styles.card}>

@@ -222,3 +222,139 @@ export const AdminWithdrawalService = {
     if (error) throw translateDatabaseError(error);
   },
 };
+
+export interface PushDeliveryDto {
+  id: number;
+  createdAt: string;
+  status: 'no_tokens' | 'request_error' | 'ticket_error' | 'ticket_ok' | 'receipt_ok' | 'receipt_error';
+  errorCode: string | null;
+  errorMessage: string | null;
+  tokenHint: string | null;
+  title: string | null;
+  recipient: string;
+}
+
+export interface PushHealthDto {
+  prefsColumn: boolean;
+  triggerNews: boolean;
+  triggerPush: boolean;
+  secretUrl: boolean;
+  secretUrlMatches: boolean;
+  secretKey: boolean;
+  devices: number;
+  devicesAndroid: number;
+  devicesNews: number;
+  usersWithDevice: number;
+  last24h: Record<string, number>;
+  recent: PushDeliveryDto[];
+}
+
+/** Admin → Cek notifikasi: status jalur push (tanpa isi secret, tanpa token lengkap). */
+export const AdminPushService = {
+  async health(signal?: AbortSignal): Promise<PushHealthDto> {
+    let rpc = supabase.rpc('admin_push_health');
+    if (signal) rpc = rpc.abortSignal(signal);
+    const { data, error } = await rpc;
+    if (error) throw translateDatabaseError(error);
+    const j = (data ?? {}) as Record<string, unknown>;
+    type Row = { id: number; created_at: string; status: PushDeliveryDto['status']; error_code: string | null; error_message: string | null; token_hint: string | null; title: string | null; recipient: string };
+    return {
+      prefsColumn: j.prefs_column === true,
+      triggerNews: j.trigger_news === true,
+      triggerPush: j.trigger_push === true,
+      secretUrl: j.secret_url === true,
+      secretUrlMatches: j.secret_url_matches === true,
+      secretKey: j.secret_key === true,
+      devices: Number(j.devices ?? 0),
+      devicesAndroid: Number(j.devices_android ?? 0),
+      devicesNews: Number(j.devices_news ?? 0),
+      usersWithDevice: Number(j.users_with_device ?? 0),
+      last24h: (j.last_24h ?? {}) as Record<string, number>,
+      recent: ((j.recent ?? []) as Row[]).map((row) => ({
+        id: row.id,
+        createdAt: row.created_at,
+        status: row.status,
+        errorCode: row.error_code,
+        errorMessage: row.error_message,
+        tokenHint: row.token_hint,
+        title: row.title,
+        recipient: row.recipient,
+      })),
+    };
+  },
+
+  /** Minta server mengambil receipt Expo (tiket ≥ 15 menit). */
+  async checkReceipts(): Promise<string> {
+    const { data, error } = await supabase.rpc('admin_check_push_receipts');
+    if (error) throw translateDatabaseError(error);
+    return String(data ?? '');
+  },
+};
+
+export type RevenuePeriod = 'today' | '7_days' | 'month' | 'all';
+
+export interface RevenueRowDto {
+  period: RevenuePeriod;
+  /** Total pendapatan LetCycle = sellerFee + buyerFee. */
+  adminFee: number;
+  /** Biaya admin yang dipotong dari penjual. */
+  sellerFee: number;
+  /** Biaya layanan yang dibayar pembeli. */
+  buyerFee: number;
+  completedOrders: number;
+  shippingCollected: number;
+  environment: 'sandbox' | 'production';
+}
+
+export interface FeeSettingsInput {
+  rateSameCity: number;
+  rateSameProvince: number;
+  rateOtherProvince: number;
+  adminFeePercent: number;
+  buyerFeePercent: number;
+}
+
+/** Admin → Pendapatan & Tarif: angka dihitung database; aplikasi hanya menampilkan. */
+export const AdminRevenueService = {
+  async revenue(signal?: AbortSignal): Promise<RevenueRowDto[]> {
+    let rpc = supabase.rpc('admin_revenue_split');
+    if (signal) rpc = rpc.abortSignal(signal);
+    let { data, error } = await rpc;
+    if (error?.code === 'PGRST202') {
+      // Migrasi biaya layanan pembeli belum dijalankan: hanya biaya admin penjual.
+      let legacy = supabase.rpc('admin_revenue');
+      if (signal) legacy = legacy.abortSignal(signal);
+      ({ data, error } = await legacy);
+    }
+    if (error) throw translateDatabaseError(error);
+    type Row = {
+      period: RevenuePeriod;
+      seller_fee?: number | string;
+      buyer_fee?: number | string;
+      admin_fee?: number | string;
+      completed_orders: number | string;
+      shipping_collected: number | string;
+      environment: string;
+    };
+    return asArray<Row>(data, 'adminRevenueService').map((row) => ({
+      period: row.period,
+      sellerFee: Number(row.seller_fee ?? row.admin_fee ?? 0),
+      buyerFee: Number(row.buyer_fee ?? 0),
+      adminFee: Number(row.seller_fee ?? row.admin_fee ?? 0) + Number(row.buyer_fee ?? 0),
+      completedOrders: Number(row.completed_orders),
+      shippingCollected: Number(row.shipping_collected),
+      environment: row.environment === 'production' ? 'production' : 'sandbox',
+    }));
+  },
+
+  async updateFees(input: FeeSettingsInput): Promise<void> {
+    const { error } = await supabase.rpc('admin_update_fees', {
+      p_rate_same_city: input.rateSameCity,
+      p_rate_same_province: input.rateSameProvince,
+      p_rate_other_province: input.rateOtherProvince,
+      p_admin_fee_percent: input.adminFeePercent,
+      p_buyer_fee_percent: input.buyerFeePercent,
+    });
+    if (error) throw translateDatabaseError(error);
+  },
+};

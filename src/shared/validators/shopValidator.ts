@@ -53,10 +53,13 @@ export const ShopValidator = {
     };
   },
 
-  product(values: ProductFormValues, photoCount: number): ProductInput {
+  product(values: ProductFormValues, photoCount: number, options: { requireWeight?: boolean } = {}): ProductInput {
     if (!values.categoryId) throw new AuthError('Pilih kategori produk.', 'VALIDATION');
     if (photoCount > ShopLimits.maxPhotos) throw new AuthError(`Maksimal ${ShopLimits.maxPhotos} foto.`, 'VALIDATION');
     if (values.publish && photoCount === 0) throw new AuthError('Tambahkan minimal 1 foto sebelum produk ditampilkan.', 'VALIDATION');
+    if (options.requireWeight && !values.weightGram.trim()) {
+      throw new AuthError('Isi berat produk (gram) supaya ongkir bisa dihitung.', 'VALIDATION');
+    }
     const sku = values.sku.trim();
     if (sku && !/^[A-Za-z0-9-]{1,30}$/.test(sku)) throw new AuthError('SKU hanya huruf, angka, atau tanda -, maks. 30.', 'VALIDATION');
     return {

@@ -88,3 +88,77 @@ export function deadTokens(messages: ExpoMessage[], tickets: { status: string; d
     ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered' && messages[index] ? [messages[index].to] : [],
   );
 }
+
+// ---------------------------------------------------------------------------------------------------
+// Jejak kiriman (tabel push_deliveries) — tanpa token lengkap.
+// ---------------------------------------------------------------------------------------------------
+
+export interface ExpoTicket {
+  status: string;
+  id?: string;
+  message?: string;
+  details?: { error?: string };
+}
+
+export interface DeliveryRow {
+  notification_id: number | null;
+  user_id: string | null;
+  token_hint: string | null;
+  status: 'no_tokens' | 'request_error' | 'ticket_error' | 'ticket_ok';
+  error_code: string | null;
+  error_message: string | null;
+  ticket_id: string | null;
+}
+
+/** "ExponentPushToken[abcdefghijkl]" -> "…ghijkl": cukup untuk membedakan HP, tidak bisa dipakai mengirim push. */
+export function tokenHint(token: string): string {
+  const inner = token.replace(/^Expo(nent)?PushToken\[/, '').replace(/\]$/, '');
+  return `…${inner.slice(-6)}`;
+}
+
+const clip = (text: string | undefined | null, max: number) => (text ? text.slice(0, max) : null);
+
+/** Satu baris per pesan: tiket "ok" (menunggu receipt) atau galat beserta kodenya. */
+export function deliveriesFromTickets(
+  notification: Pick<NotificationRow, 'id' | 'user_id'>,
+  messages: ExpoMessage[],
+  tickets: ExpoTicket[],
+): DeliveryRow[] {
+  return messages.map((message, index) => {
+    const ticket = tickets[index];
+    const ok = ticket?.status === 'ok';
+    return {
+      notification_id: notification.id,
+      user_id: notification.user_id,
+      token_hint: tokenHint(message.to),
+      status: ok ? 'ticket_ok' : 'ticket_error',
+      error_code: ok ? null : clip(ticket?.details?.error ?? (ticket ? 'UnknownTicketError' : 'MissingTicket'), 60),
+      error_message: ok ? null : clip(ticket?.message, 300),
+      ticket_id: ok ? clip(ticket?.id, 100) : null,
+    };
+  });
+}
+
+export interface ExpoReceipt {
+  status: string;
+  message?: string;
+  details?: { error?: string };
+}
+
+/** Hasil receipt -> pembaruan baris push_deliveries. Receipt yang belum ada (belum diproses Expo) dilewati. */
+export function receiptUpdates(receipts: Record<string, ExpoReceipt>): {
+  ticket_id: string;
+  status: 'receipt_ok' | 'receipt_error';
+  error_code: string | null;
+  error_message: string | null;
+}[] {
+  return Object.entries(receipts).map(([ticketId, receipt]) => {
+    const ok = receipt.status === 'ok';
+    return {
+      ticket_id: ticketId,
+      status: ok ? 'receipt_ok' : 'receipt_error',
+      error_code: ok ? null : clip(receipt.details?.error ?? 'UnknownReceiptError', 60),
+      error_message: ok ? null : clip(receipt.message, 300),
+    };
+  });
+}

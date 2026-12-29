@@ -70,13 +70,17 @@ export const ProductService = {
     return asArray<ProductCategoryDto>(data, 'productService');
   },
 
-  /** Satu halaman produk aktif, terbaru dulu. Mengambil pageSize + 1 baris untuk tahu masih ada halaman berikutnya. */
+  /**
+   * Satu halaman produk: yang tersedia dulu, lalu yang stok habis (berlabel "Stok habis"), masing-masing terbaru dulu.
+   * Mengambil pageSize + 1 baris untuk tahu masih ada halaman berikutnya.
+   */
   async list({ page, pageSize, search, categoryId, signal }: ProductPageQuery) {
     const from = page * pageSize;
     let query = supabase
       .from('products')
       .select(PRODUCT_SUMMARY_COLUMNS)
-      .eq('status', 'active')
+      .in('status', ['active', 'out_of_stock'])
+      .order('status', { ascending: true }) // 'active' < 'out_of_stock'
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(from, from + pageSize);

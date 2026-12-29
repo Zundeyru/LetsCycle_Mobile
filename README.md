@@ -34,13 +34,17 @@ Expo Go cukup untuk sebagian besar fitur. Push notification jarak jauh di Androi
 - **Lokasi**: peta TPS, GPS, urutan jarak, geofence + notifikasi lokal, kompas.
 - **Akun & email**: daftar dengan kode konfirmasi di email (diketik di aplikasi), layar selamat datang sekali.
 - **Marketplace & Toko Saya**: satu akun untuk membeli dan berjualan (tanpa tombol ganti mode).
-  - Kota se-Jawa (119) + pin lokasi alamat dan toko. Ongkir per kg × tarif zona (sesama kota / provinsi / antarprovinsi),
-    dihitung database.
+  - Kota se-Jawa (119) + pin lokasi alamat dan toko. Ongkir = berat paket (kg, dibulatkan ke atas; berat volume
+    p×l×t÷5.000) × tarif wilayah Rp4.000 / Rp6.000 / Rp8.000 per kg, dihitung database. Form produk memakai pilihan
+    kemasan Kecil/Sedang/Besar/Ukuran sendiri.
+  - Biaya admin di kedua pihak, dihitung database dari harga produk: penjual dipotong 5%, pembeli membayar biaya
+    layanan 5% (masuk ke total QRIS). Ongkir tidak kena biaya.
   - Bayar dengan **QRIS Midtrans** (sandbox: pita "MODE UJI"). Status lunas otomatis lewat webhook + Realtime.
   - **Kurir LetCycle** (akun yang ditunjuk admin): nomor pelacakan `LCX-…`, layar Lacak paket yang diperbarui
     langsung, Mode Kurir (ambil tugas → jemput → transit → antar).
   - **Tarik saldo**: saldo dari subtotal pesanan yang diterima. Admin mentransfer manual lalu mencatat nomor referensi.
-- **Notifikasi**, **Akun**, **Panel Admin** (berita, TPS, pengguna, kurir, penarikan — khusus admin).
+- **Notifikasi** (ajakan izin push bila belum aktif), **Akun**, **Panel Admin** (berita, TPS, pengguna, kurir, penarikan,
+  pendapatan, tarif & biaya, cek notifikasi — khusus admin).
 
 ## Struktur folder
 
@@ -56,7 +60,8 @@ src/
   shared/       tipe, validator, galat (classifyError), format Rupiah/kg
   store/        Zustand (preferensi, draf, badge) + persist AsyncStorage
 supabase/
-  migrations/   SQL tambahan untuk mobile (dijalankan berurutan di Supabase SQL Editor)
+  migrations/   SQL tambahan untuk mobile (dijalankan berurutan di Supabase SQL Editor; migrasi terbaru PALING AKHIR —
+                menjalankan ulang migrasi lama mengembalikan seller_balance & shipping_breakdown ke versi lama)
   functions/    Edge Function (Deno): send-push, create-qris, check-payment, midtrans-webhook
   templates/    template email konfirmasi (kode OTP)
 docs/           dokumentasi per minggu (lihat di bawah)

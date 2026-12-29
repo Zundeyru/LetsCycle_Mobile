@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { PushPermissionBanner } from '@/components/notifications/PushPermissionBanner';
 import { StateView } from '@/components/common/StateView';
 import { LIST_PERFORMANCE, PAGE_SIZE } from '@/constants/listPerformance';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
@@ -116,6 +117,8 @@ export default function NotificationsScreen() {
         }
       />
       <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
+        {/* Ajakan izin push: tetap muncul walau dulu menekan "Nanti" (riwayat tetap tampil di bawahnya). */}
+        <PushPermissionBanner />
         {status === 'loading' ? (
           <ActivityIndicator size="large" color={Colors.primary} style={styles.loading} />
         ) : status === 'error' ? (

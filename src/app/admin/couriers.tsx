@@ -11,6 +11,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useQuery } from '@/hooks/useQuery';
 import { useResponsive } from '@/hooks/useResponsive';
 import { AdminCourierService } from '@/lib/supabase/adminService';
+import { CourierService } from '@/lib/supabase/shipmentService';
 import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { errorMessage } from '@/shared/errors';
 import type { AdminCourierDto } from '@/shared/types/shipments';
@@ -20,17 +21,42 @@ export default function AdminCouriersScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
       <ScreenHeader title="Kurir" fallbackHref="/admin" />
-      <AdminGate>{() => <Couriers />}</AdminGate>
+      <AdminGate>{(admin) => <Couriers adminId={admin.id} adminEmail={admin.email} />}</AdminGate>
     </SafeAreaView>
   );
 }
 
-function Couriers() {
+function Couriers({ adminId, adminEmail }: { adminId: string; adminEmail: string }) {
   const { contentMaxWidth } = useResponsive();
   const [searchText, setSearchText] = useState('');
   const search = useDebouncedValue(searchText.trim());
   const list = useQuery(`admin-couriers-${search}`, (signal) => AdminCourierService.list(search, signal), 'Daftar kurir belum bisa dimuat.');
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Uji cepat: akun admin yang sedang login sekaligus menjadi kurir (memakai RPC admin_set_courier yang sama).
+  const self = useQuery(`courier-active-${adminId}`, (signal) => CourierService.isActive(signal), 'Status kurir akun ini belum bisa dimuat.');
+  const toggleSelf = async () => {
+    const activate = !self.data;
+    const ok = await confirmAction(
+      activate ? 'Jadikan akun ini kurir' : 'Nonaktifkan kurir akun ini',
+      activate
+        ? 'Untuk uji: akun admin ini bisa membuka Akun → Mode Kurir dan menerima tugas jemput. Akun ini tetap tidak bisa mengambil pesanan yang ia beli atau dari tokonya sendiri.'
+        : 'Akun ini tidak lagi menerima tugas kurir.',
+      activate ? 'Aktifkan' : 'Nonaktifkan',
+      !activate,
+    );
+    if (!ok) return;
+    setBusyId(adminId);
+    try {
+      await AdminCourierService.setActive(adminId, activate);
+      self.reload();
+      list.reload();
+      showMessage('Tersimpan', activate ? 'Akun ini sekarang kurir aktif. Buka Akun → Mode Kurir.' : 'Akses kurir akun ini dinonaktifkan.');
+    } catch (error) {
+      showMessage('Gagal', errorMessage(error, 'Status kurir belum bisa diubah.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const toggle = async (item: AdminCourierDto) => {
     const activate = !item.isActive;
@@ -77,6 +103,23 @@ function Couriers() {
 
   return (
     <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
+      <View style={styles.selfCard}>
+        <View style={styles.flex}>
+          <Text style={styles.name}>Akun ini sebagai kurir (untuk uji)</Text>
+          <Text style={styles.meta}>
+            {adminEmail} · {self.status === 'loading' ? 'memeriksa…' : self.data ? 'Kurir aktif' : 'Belum kurir'}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busyId !== null || self.status === 'loading'}
+          onPress={() => void toggleSelf()}
+          style={styles.linkButton}>
+          <Text style={[styles.link, self.data && styles.danger]}>
+            {busyId === adminId ? 'Memproses...' : self.data ? 'Nonaktifkan' : 'Jadikan kurir'}
+          </Text>
+        </Pressable>
+      </View>
       <TextInput
         value={searchText}
         onChangeText={setSearchText}
@@ -117,6 +160,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.section },
   flex: { flex: 1 },
   search: { marginHorizontal: Spacing.lg, marginTop: Spacing.sm },
+  selfCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.primaryLight },
   list: { gap: Spacing.sm, padding: Spacing.lg },
   row: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.surface },
   rowTop: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },

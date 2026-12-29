@@ -68,8 +68,11 @@ Tambahan setelah Week 13 (Fase 1–6, 22–23 Des 2026; panduan server: `docs/se
   pengganti dipindah ke `TpsMapFallback.tsx` dan `PinMapFallback.tsx` (tanpa varian `.native`). Perlu build ulang.
 
 - Logo masih ikon sederhana buatan Week 14 (`TODO: ganti logo final`).
-- Push: sisi server sudah lengkap (migrasi, Vault, `SEND_PUSH_SECRET`, `send-push` terdeploy 23 Des 2026; panggilan
-  tanpa secret ditolak 401). Penerimaan di HP **belum diuji** — perlu APK `preview`.
+- Push: sisi server lengkap (migrasi, Vault, `SEND_PUSH_SECRET`, `send-push` terdeploy; panggilan tanpa secret
+  ditolak 401). Pengecekan 29 Des 2026: **0 HP terdaftar**, sehingga tidak ada push yang terkirim, dan berita terbit tidak
+  membuat riwayat. Diperbaiki dengan migrasi `20261228000000_push_diagnostics.sql` + ajakan izin di layar Notifikasi +
+  Panel Admin → Cek notifikasi. Penerimaan push di HP **belum diuji** (perlu migrasi, deploy ulang `send-push`, dan
+  build `preview` baru).
 - QRIS, kurir, dan penarikan sudah lolos uji otomatis (database + layar web), tetapi **belum diuji di HP**
   (simulator Midtrans, dua HP untuk Realtime). Lihat `docs/qa-checklist.md` bagian B.
 - "Simpan QR" memakai izin tulis galeri; karena `WRITE_EXTERNAL_STORAGE` diblokir, penyimpanan kemungkinan gagal di
