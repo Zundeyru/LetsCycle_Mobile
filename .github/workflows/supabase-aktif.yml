@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Ambil repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Baca beberapa baris data publik
         shell: bash
