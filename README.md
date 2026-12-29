@@ -112,8 +112,10 @@ Catatan: push notifikasi dan peta interaktif tidak tersedia di Expo Go/web; guna
 ## Rilis APK
 
 Unduh **`app.apk`** dari halaman [GitHub Releases](https://github.com/Zundeyru/LetsCycle_Mobile/releases) (rilis
-terbaru), lalu pasang di HP Android. Bila diminta, izinkan "Pasang aplikasi dari sumber tidak dikenal". Versi web
-(`web-dist.zip`) ada di rilis yang sama.
+terbaru), lalu pasang di HP Android. Bila diminta, izinkan "Pasang aplikasi dari sumber tidak dikenal".
+
+Versi web ada di rilis yang sama (`web-dist.zip`): ekstrak ke folder kosong, lalu jalankan `npx serve .` di folder itu dan
+buka alamat yang ditampilkan. Checklist pengumpulan & daftar uji: [docs/pengumpulan.md](docs/pengumpulan.md).
 
 ---
 
@@ -209,6 +211,7 @@ dan bisa dijalankan manual dari tab **Actions → Supabase tetap aktif → Run w
 | Dokumen | Isi |
 |---|---|
 | [docs/setup-pembayaran-pengiriman.md](docs/setup-pembayaran-pengiriman.md) | **Urutan migrasi, secret, deploy Edge Function, webhook Midtrans, kurir, tarik saldo, sandbox → production, hasil uji** |
+| [docs/pengumpulan.md](docs/pengumpulan.md) | Checklist pengumpulan, daftar uji di HP, langkah GitHub Release, membuat web-dist.zip |
 | [docs/data-demo.md](docs/data-demo.md) | Data demo: unggah foto, seed_demo.sql, count_demo.sql |
 | [docs/akun-demo.md](docs/akun-demo.md) | Akun demo (admin, pengguna), cek SQL hanya-baca, langkah perbaikan di Dashboard |
 | [docs/setup-email.md](docs/setup-email.md) | Email konfirmasi kode OTP, Redirect URL, template, SMTP |

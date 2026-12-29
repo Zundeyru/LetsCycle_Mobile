@@ -1,0 +1,14 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/orders/pay/:id", "destination": "/orders/pay/[id].html" },
+    { "source": "/orders/:id/tracking", "destination": "/orders/[id]/tracking.html" },
+    { "source": "/orders/:id", "destination": "/orders/[id].html" },
+    { "source": "/product/:id", "destination": "/product/[id].html" },
+    { "source": "/news/:id", "destination": "/news/[id].html" },
+    { "source": "/courier/:id", "destination": "/courier/[id].html" },
+    { "source": "/shop/products/:id", "destination": "/shop/products/[id].html" },
+    { "source": "/admin/news/:id", "destination": "/admin/news/[id].html" },
+    { "source": "/admin/tps/:id", "destination": "/admin/tps/[id].html" }
+  ]
+}
