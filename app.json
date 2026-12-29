@@ -2,6 +2,7 @@
   "expo": {
     "name": "LetCycle",
     "slug": "LetsCycle_Mobile",
+    "description": "LetCycle membantu warga mencatat setoran sampah, menemukan TPS dan bank sampah terdekat, serta berjual beli produk daur ulang.",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

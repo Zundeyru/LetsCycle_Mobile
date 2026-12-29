@@ -11,5 +11,5 @@ import type { TpsMapProps } from '@/components/location/tpsMapProps';
 export function TpsMapFallback({ ref, style }: TpsMapProps) {
   // Layar Lokasi memanggil focusOn saat TPS dipilih; tanpa peta tidak ada yang perlu digeser.
   useImperativeHandle(ref, () => ({ focusOn: () => undefined }), []);
-  return <MapUnavailable message="Peta interaktif belum tersedia di versi ini. Pilih TPS dari daftar." style={style} />;
+  return <MapUnavailable message="Peta tidak bisa ditampilkan di sini. Pilih TPS dari daftar di bawah, lalu tekan Rute untuk membuka petunjuk arah di Google Maps." style={style} />;
 }

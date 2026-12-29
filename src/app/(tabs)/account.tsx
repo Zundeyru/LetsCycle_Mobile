@@ -73,7 +73,7 @@ function LinkList({ links }: { links: AccountLink[] }) {
               </View>
               <Text style={styles.linkText}>{link.label}</Text>
               {link.showUnread && <UnreadBadge count={unread} />}
-              {href ? <MaterialCommunityIcons name="chevron-right" size={20} color="#94A39A" /> : <Text style={styles.soon}>Segera</Text>}
+              {href ? <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.chevron} /> : <Text style={styles.soon}>Segera</Text>}
             </Card>
           </Pressable>
         );

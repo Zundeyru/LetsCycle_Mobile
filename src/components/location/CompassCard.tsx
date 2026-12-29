@@ -7,7 +7,7 @@ import { headingToDirection, useCompass } from '@/hooks/useCompass';
 
 const STATUS_MESSAGES = {
   checking: 'Memeriksa sensor kompas...',
-  unavailable: 'Sensor kompas tidak tersedia di perangkat ini. Coba di ponsel lewat Expo Go.',
+  unavailable: 'Kompas tidak tersedia di perangkat ini.',
   denied: 'Izin sensor ditolak, sehingga kompas tidak dapat ditampilkan.',
 } as const;
 

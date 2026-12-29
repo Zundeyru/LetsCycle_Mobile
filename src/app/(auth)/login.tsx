@@ -85,7 +85,7 @@ export default function LoginScreen() {
               label="Kata sandi"
               value={password}
               onChangeText={setPassword}
-              placeholder="Minimal 8 karakter, huruf & angka"
+              placeholder="Kata sandi"
               secureTextEntry
               textContentType="password"
               returnKeyType="done"

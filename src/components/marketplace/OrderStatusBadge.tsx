@@ -1,3 +1,5 @@
+import type { StyleProp, TextStyle } from 'react-native';
+
 import { StatusChip } from '@/components/common/StatusChip';
 import type { ToneName } from '@/constants/theme';
 import { ORDER_STATUS_LABEL } from '@/shared/orderStatus';
@@ -15,6 +17,6 @@ const TONE: Record<OrderStatus, ToneName> = {
   returned: 'draft',
 };
 
-export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return <StatusChip label={ORDER_STATUS_LABEL[status]} tone={TONE[status]} />;
+export function OrderStatusBadge({ status, style }: { status: OrderStatus; style?: StyleProp<TextStyle> }) {
+  return <StatusChip label={ORDER_STATUS_LABEL[status]} tone={TONE[status]} style={style} />;
 }

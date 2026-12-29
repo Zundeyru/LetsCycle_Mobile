@@ -98,6 +98,22 @@ npx eas-cli@latest build --profile preview --platform android
 - Log production hanya galat yang sudah disamarkan (`src/lib/logger.ts`); izin Android yang tidak dipakai diblokir.
 - Rincian & bukti: [docs/security-review.md](docs/security-review.md).
 
+## Menjaga Supabase tetap aktif (GitHub Actions)
+
+Proyek Supabase paket gratis bisa **dijeda** bila lama tidak ada aktivitas. Workflow
+[.github/workflows/supabase-aktif.yml](.github/workflows/supabase-aktif.yml) berjalan **sekali sehari** (08:17 WIB)
+dan bisa dijalankan manual dari tab **Actions → Supabase tetap aktif → Run workflow**.
+
+- Hanya **membaca** beberapa baris `products`, `news`, `tps_locations`, dan `waste_categories` lewat REST Supabase,
+  memakai URL dan publishable key dari `.env.production` (keduanya memang publik; data dilindungi RLS). Tidak menulis
+  apa pun dan tidak memakai `service_role`.
+- Workflow **gagal** (tanda merah) bila salah satu tabel tidak menjawab HTTP 200, jadi masalah koneksi ikut terlihat.
+- Ini **membantu** mencegah proyek gratis dijeda, tetapi **bukan jaminan**: kebijakan Supabase bisa berubah, dan
+  GitHub bisa **mematikan jadwal otomatis** bila repo lama tidak ada aktivitas (biasanya setelah 60 hari). Bila itu
+  terjadi, buka tab Actions dan aktifkan lagi workflow-nya.
+- `.env.production` sengaja tetap ada di repo karena dibutuhkan saat build dan oleh workflow ini; isinya hanya URL dan
+  publishable key.
+
 ## Dokumentasi
 
 | Dokumen | Isi |

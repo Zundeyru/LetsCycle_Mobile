@@ -5,7 +5,7 @@ import { MapUnavailable } from '@/components/location/MapUnavailable';
 import type { PinMapProps } from '@/components/location/pinMapProps';
 
 export const PIN_MAP_FALLBACK_MESSAGE =
-  'Peta geser belum tersedia di versi ini. Tekan Pakai lokasi saya, atau pakai pusat kota yang dipilih.';
+  'Peta tidak bisa ditampilkan di sini. Tekan Pakai lokasi saya untuk memakai posisimu sekarang; kalau tidak, titik memakai pusat kota yang dipilih.';
 
 /**
  * Pengganti peta pin: dipakai di web dan di APK Android tanpa kunci Google Maps. Titik diambil dari

@@ -163,7 +163,8 @@ export default function OrderDetailScreen() {
               />
               <Text style={styles.cardTitle}>{isSeller ? `Pembeli: ${data.buyerName}` : data.shopName}</Text>
             </View>
-            <OrderStatusBadge status={data.status} />
+            {/* Label status tidak menyusut ("Dike…" di layar 360 dp); nama yang turun baris. */}
+            <OrderStatusBadge status={data.status} style={styles.noShrink} />
           </View>
           <CopyField label="Nomor pesanan" value={data.code} />
           {data.status === 'unpaid' && (
@@ -431,6 +432,7 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },
   cardTitle: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.md },
+  noShrink: { flexShrink: 0 },
   party: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexShrink: 1 },
   warning: { color: Tone.warning.fg, fontFamily: FontFamily.medium, fontSize: FontSize.small, lineHeight: 19 },
   text: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },

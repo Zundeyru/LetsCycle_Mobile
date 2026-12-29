@@ -5,7 +5,10 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { ensureNotificationChannels } from '@/lib/notifications/localNotifications';
+import { logger } from '@/lib/logger';
 import { AuthError } from '@/shared/errors';
+
+const PUSH_UNAVAILABLE = 'Notifikasi tidak tersedia di versi aplikasi ini.';
 
 export type PushPermission = { status: 'granted' | 'denied' | 'undetermined'; canAskAgain: boolean };
 
@@ -41,16 +44,20 @@ export const PushDevice = {
   /** Expo push token perangkat ini. Melempar AuthError berbahasa Indonesia bila tidak didukung. */
   async token(): Promise<string> {
     if (remotePushBlocked) {
-      throw new AuthError('Push tidak tersedia di Expo Go Android. Gunakan development build untuk menguji push.', 'VALIDATION');
+      logger.info('Push dilewati: Expo Go Android tidak mendukung push jarak jauh; uji lewat development build/APK.');
+      throw new AuthError(PUSH_UNAVAILABLE, 'VALIDATION');
     }
-    if (!Device.isDevice) throw new AuthError('Push notification butuh perangkat fisik (bukan emulator/simulator).', 'VALIDATION');
+    if (!Device.isDevice) throw new AuthError('Notifikasi hanya bisa diterima di HP sungguhan.', 'VALIDATION');
     const id = projectId();
-    if (!id) throw new AuthError('projectId EAS belum diatur. Jalankan "npx eas-cli@latest init" lalu buat development build.', 'VALIDATION');
+    if (!id) {
+      logger.warn('Push: projectId EAS belum diatur (npx eas-cli@latest init, lalu build ulang).');
+      throw new AuthError(PUSH_UNAVAILABLE, 'VALIDATION');
+    }
     try {
       return (await Notifications.getExpoPushTokenAsync({ projectId: id })).data;
     } catch (error) {
-      // Expo Go Android (SDK 53+) tidak mendukung push jarak jauh.
-      throw new AuthError('Token push tidak tersedia. Gunakan development build (bukan Expo Go).', 'VALIDATION', { cause: error });
+      logger.warn('Push: getExpoPushTokenAsync gagal (Expo Go / FCM belum dikonfigurasi?):', error);
+      throw new AuthError('Notifikasi belum bisa diaktifkan di perangkat ini. Coba lagi nanti.', 'VALIDATION', { cause: error });
     }
   },
 

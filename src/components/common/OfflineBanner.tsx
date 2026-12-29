@@ -18,7 +18,7 @@ export function OfflineBanner() {
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       style={[styles.banner, { paddingTop: insets.top + 6 }]}>
-      <MaterialCommunityIcons name="wifi-off" size={18} color="#7A4B00" />
+      <MaterialCommunityIcons name="wifi-off" size={18} color={Tone.warning.fg} />
       <Text style={styles.text} maxFontSizeMultiplier={1.4}>
         Kamu sedang offline. Data mungkin belum terbaru.
       </Text>

@@ -35,6 +35,8 @@ export const Colors = {
   /** Bintang rating. */
   star: '#E0A526',
   orange: '#E78B4A',
+  /** Ikon panah di baris menu (Akun). */
+  chevron: '#94A39A',
 } as const;
 
 /** Nada status (latar / teks) — sama dengan web. Dipakai StatusChip, badge pesanan/produk, banner. */

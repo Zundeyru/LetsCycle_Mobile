@@ -85,7 +85,7 @@ function TpsRow({ point, onPress }: { point: RankedTps; onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, styles.tappable, pressed && homeStyles.pressed]}>
       <View style={styles.pin}>
-        <MaterialCommunityIcons name="map-marker-outline" size={22} color="#0F4F5C" />
+        <MaterialCommunityIcons name="map-marker-outline" size={22} color={Tone.process.fg} />
       </View>
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.name}>

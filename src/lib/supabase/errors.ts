@@ -1,4 +1,8 @@
+import { logger } from '@/lib/logger';
 import { AuthError, ERROR_MESSAGES, isAuthError, type AuthErrorCode } from '@/shared/errors';
+
+/** Fitur yang butuh pembaruan server (migrasi belum dijalankan): pesan untuk pengguna, detail di log. */
+const FEATURE_NOT_READY = 'Fitur ini belum bisa dipakai sekarang. Coba lagi nanti.';
 
 /**
  * Menerjemahkan galat supabase-js menjadi AuthError berbahasa Indonesia.
@@ -81,15 +85,13 @@ export function translateDatabaseError(error: unknown): AuthError {
       return new AuthError('Data tidak ditemukan.', 'NOT_FOUND', { cause: error });
     case 'PGRST205':
     case '42P01':
-      return new AuthError('Tabel database belum dibuat. Jalankan migrasi Supabase terlebih dahulu.', 'SERVER', {
-        cause: error,
-      });
+      logger.warn('Database: tabel belum ada (jalankan migrasi Supabase).', e?.code, e?.message);
+      return new AuthError(FEATURE_NOT_READY, 'SERVER', { cause: error });
     case 'PGRST202':
     case '42883':
-      // Fungsi RPC belum ada (mis. migrasi push Week 11 belum dijalankan).
-      return new AuthError('Fitur ini belum aktif di server. Jalankan migrasi Supabase terbaru terlebih dahulu.', 'SERVER', {
-        cause: error,
-      });
+      // Fungsi RPC belum ada (migrasi terbaru belum dijalankan): detail hanya di log.
+      logger.warn('Database: fungsi RPC belum ada (jalankan migrasi Supabase terbaru).', e?.code, e?.message);
+      return new AuthError(FEATURE_NOT_READY, 'SERVER', { cause: error });
     case 'PGRST301':
     case 'PGRST303':
     case '28000':

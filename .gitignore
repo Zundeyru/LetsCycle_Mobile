@@ -50,3 +50,17 @@ supabase/.temp/
 # Kunci RAHASIA service account Firebase/Google (diunggah ke EAS, jangan di-commit)
 *firebase-adminsdk*.json
 *service-account*.json
+
+# Folder & berkas hasil build/alat lain (tidak ikut repo)
+vendor/
+.venv/
+__pycache__/
+.next/
+build/
+*.log
+web-dist.zip
+
+# Hasil build aplikasi (diunggah ke GitHub Releases, bukan ke repo)
+*.apk
+*.aab
+*.ipa
