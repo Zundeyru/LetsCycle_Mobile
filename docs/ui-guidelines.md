@@ -1,4 +1,4 @@
-# Panduan UI LetCycle Mobile (Week 14)
+# Panduan UI LetCycle Mobile
 
 Satu sumber gaya: **`src/constants/theme.ts`**. Layar dan komponen memakai token di sana, bukan warna/angka yang
 ditulis langsung. Nilainya disamakan dengan LetCycle Web.
@@ -42,7 +42,7 @@ Pengecualian yang disengaja: palet warna **kategori sampah** (`components/waste/
 data visual per kategori, bukan warna UI; beberapa radius spesifik desain Beranda (13 untuk gambar berita, 14 untuk
 tombol lonceng) dan titik indikator kecil dibiarkan.
 
-Audit Week 14: 318 `fontSize`, 51 jarak, 12 radius, dan 34 warna hex langsung di 74 file diganti token;
+Audit UI: 318 `fontSize`, 51 jarak, 12 radius, dan 34 warna hex langsung di 74 file diganti token;
 teks 9–11 px dinaikkan ke minimum 12 px. Sisa hex di `src/app` + `src/components` (di luar palet kategori): **0**.
 
 ## 2. Komponen bersama (`src/components/common/`)
@@ -90,7 +90,7 @@ keadaannya sendiri dan tampil begitu datanya datang — satu bagian lambat/gagal
 
 ## 6. Sebelum / sesudah
 
-**Beranda** — sebelum (landing page, Fase 10) vs sesudah (dasbor personal + token Week 14):
+**Beranda** — sebelum (landing page, Fase 10) vs sesudah (dasbor personal + token desain):
 
 | Sebelum | Sesudah |
 |---|---|

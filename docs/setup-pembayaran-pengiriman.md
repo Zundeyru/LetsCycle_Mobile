@@ -28,7 +28,7 @@ setiap file, lalu tekan *Run*, satu per satu sesuai urutan. Semua aman dijalanka
 | 10 | `20261229000000_simple_shipping_per_kg.sql` | Ongkir sederhana: berat (kg, dibulatkan ke atas) × tarif wilayah Rp4.000 / Rp6.000 / Rp8.000, pembagi volume 5.000, tanpa Reguler/Kargo | sudah |
 | 11 | `20261230000000_admin_fee.sql` | Biaya admin 5% dari subtotal (dipotong dari penjual, dikunci di pesanan), `seller_balance` setelah potongan, Panel Admin → Pendapatan & Tarif & biaya | sudah |
 | 12 | `20261231000000_buyer_service_fee.sql` | Biaya layanan pembeli 5% dari subtotal (ditambahkan ke total & nominal QRIS, dikunci di pesanan), `buyer_fee_quote`, `admin_revenue_split`, `admin_update_fees` 5 argumen | sudah |
-| 13 | `20270101000000_show_sold_out_products.sql` | Produk stok habis tetap terlihat di marketplace (label "Stok habis", tidak bisa dibeli); draf & produk diturunkan admin tetap tersembunyi | **belum** |
+| 13 | `20270101000000_show_sold_out_products.sql` | Produk stok habis tetap terlihat di marketplace (label "Stok habis", tidak bisa dibeli); draf & produk diturunkan admin tetap tersembunyi | sudah |
 
 > **PERINGATAN urutan migrasi.** Beberapa migrasi mengganti fungsi yang sama:
 > `shipping_breakdown` (#4 → **#10**) dan `seller_balance` (#6 → #8 → **#11**), serta `admin_revenue` (#11 → **#12**). Menjalankan ulang migrasi lama
@@ -84,7 +84,7 @@ Status live (23 Des 2026): kedua secret Sandbox tersimpan, dan ketiga fungsi pem
 ## 4. Push notification (agar notifikasi muncul di HP)
 
 Semua notifikasi (pesanan dibayar, tugas kurir, paket diantar, penarikan) disimpan di tabel `notifications`.
-Push ke HP dikirim lewat jalur Week 11: trigger `dispatch_push` → Edge Function `send-push` → Expo Push.
+Push ke HP dikirim lewat jalur push: trigger `dispatch_push` → Edge Function `send-push` → Expo Push.
 
 Status live (pengecekan baca-saja 29 Des 2026):
 

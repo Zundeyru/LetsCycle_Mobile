@@ -1,4 +1,4 @@
-# Week 12 — State Management & App Lifecycle
+# State Management & App Lifecycle
 
 Dokumen ini menjelaskan **di mana setiap state disimpan** di LetCycle Mobile, cakupannya
 (lokal / global / server), dan alasannya.
@@ -23,13 +23,13 @@ Dokumen ini menjelaskan **di mana setiap state disimpan** di LetCycle Mobile, ca
 | `user` (profil: nama, username, avatar, role, toko) | Global | `AuthContext` | Tidak (dimuat dari DB saat app dibuka) | Data milik server; edit profil memanggil `updateUser()` sehingga **Beranda (header "Hi, …"), Akun, dan Toko Saya ("Pemilik: …") langsung berubah**. |
 | `sessionMessage` (alasan dikeluarkan) | Global | `AuthContext` | Tidak | Hanya untuk layar login berikutnya. |
 | `cartCount` (badge keranjang) | Global | Zustand | Tidak | Selalu diambil ulang dari server (layar fokus, kembali dari background, setelah tambah/hapus). Di-reset saat logout. |
-| `unreadCount` (notifikasi belum dibaca) | Global | Zustand | Tidak | Diisi pada Fase 8 (Week 11). Di-reset saat logout. |
+| `unreadCount` (notifikasi belum dibaca) | Global | Zustand | Tidak | Diisi pada Fase 8. Di-reset saat logout. |
 | `preferences` (pengingat geofence on/off, radius, notifikasi per kategori, tampilan Marketplace grid/daftar) | Global | Zustand → AsyncStorage | Ya | Preferensi perangkat, bukan rahasia; dipakai `useGeofence` dan Marketplace. |
 | `depositDrafts[userId]` (kategori, berat, TPS, catatan) | Global (per akun) | Zustand → AsyncStorage | Ya | Draf form Setoran bertahan walau aplikasi ditutup paksa. Disimpan per akun agar tidak tercampur bila HP dipakai bergantian. Foto bukti tidak ikut (berkas sementara). |
 | `productDrafts[userId]` (form Tambah Produk) | Global (per akun) | Zustand → AsyncStorage | Ya | Sama seperti di atas; foto perlu dipilih lagi. |
 | `marketplaceFilter` (kata kunci + kategori) | Global | Zustand → AsyncStorage | Ya | Filter terakhir dipulihkan saat Marketplace dibuka lagi. |
 | Isi form (teks yang sedang diketik) | Lokal | `useState` di layar | Lewat draf | Diketik cepat → state lokal; disalin ke store dengan `useDraftAutosave`. |
-| Daftar produk / pesanan / setoran / TPS | Lokal | Hook data (Week 9: `useEffect` + `AbortController`) | Tidak | Data server; selalu segar dari Supabase. |
+| Daftar produk / pesanan / setoran / TPS | Lokal | Hook data (`useEffect` + `AbortController`) | Tidak | Data server; selalu segar dari Supabase. |
 | Posisi GPS, status izin, geofence | Lokal | `useUserLocation`, `useGeofence` | Tidak | Hanya relevan saat layar Beranda/Lokasi terbuka. |
 
 ## 3. Persistence & hydration

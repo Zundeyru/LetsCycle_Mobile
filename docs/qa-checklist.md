@@ -1,4 +1,4 @@
-# QA Checklist — LetCycle Mobile 1.0.0 (Week 14, diperbarui 23 Des 2026)
+# QA Checklist — LetCycle Mobile 1.0.0 (diperbarui 23 Des 2026)
 
 Dua tahap:
 
@@ -28,7 +28,7 @@ Status: ✅ lolos · ❌ gagal · ⏳ belum diuji · ➖ tidak berlaku di web.
 | **ErrorBoundary**: galat render → "Terjadi kendala. Silakan coba lagi." tanpa detail teknis | Chrome 390×844 | ✅ | `b3-errors.mjs boundary` | Data tersimpan rusak membuat Marketplace crash berulang — **diperbaiki** |
 | Responsif: 5 layar × HP kecil 360×640, HP besar 430×932, tablet 800×1280 | Chrome | ✅ | `docs/ui-guidelines.md` bagian 6 | "Rp 5.2…" & label "Marketpla…" terpotong di 360 dp — **diperbaiki** |
 | RLS dua akun (user vs admin) | supabase-js | ✅ | `docs/security-review.md` | – |
-| Performa & memori (uji ulang Week 13) | Chrome, CPU 4× | ✅ | `docs/performance.md` | 3 temuan, semua diperbaiki |
+| Performa & memori (uji ulang) | Chrome, CPU 4× | ✅ | `docs/performance.md` | 3 temuan, semua diperbaiki |
 | Layar awal Masuk / Daftar / Tamu: tiga tombol selaras, kembali dari login/daftar, pilihan tamu diingat, tautan langsung, keluar → layar awal | Chrome 390×844 | ✅ 16/16 | `guest-ui.mjs` | Setelah keluar langsung ke login (bukan pilihan) — **diperbaiki** |
 | Kode email: 6 kotak, tempel, kode salah, tautan kedaluwarsa, Selamat datang sekali | Chrome 390×844 | ✅ 13/13 | `f1-test.mjs` | Pesan tautan kedaluwarsa hilang sebelum terbaca — **diperbaiki** |
 | Bayar QRIS (respons server ditiru): QR, hitung mundur, salin tautan, cek status, berhasil, QR kedaluwarsa → QR baru, galat 409, label Simulasi | Chrome 390×844 | ✅ 22/22 | `f3-pay.mjs` | Pesan galat server diganti pesan umum — **diperbaiki** |
@@ -51,7 +51,7 @@ Perangkat yang disarankan: 1 HP Android kecil (≤ 5,5"), 1 HP besar, 1 tablet/e
 | Navigasi antarhalaman & **tombol back Android** (menutup modal dulu) | | ⏳ | | |
 | Online, mode pesawat (banner offline), koneksi lambat | | ⏳ | | |
 | Izin kamera / lokasi / notifikasi: **izinkan** dan **tolak** (pesan & tombol Pengaturan) | | ⏳ | | |
-| Push diterima & membuka halaman tujuan (butuh migrasi Week 11) | | ⏳ | | |
+| Push diterima & membuka halaman tujuan (butuh migrasi push) | | ⏳ | | |
 | Peta, GPS, geofence, **kompas**, kamera, **goyang** | | ⏳ | | |
 | Font sistem **1,3×** dan 1,5×: tab bar, chip, kartu kontribusi tidak terpotong | | ⏳ | | |
 | **Keyboard** tidak menutup form: daftar, catat setoran, tambah produk, alamat, edit profil; tombol "Berikutnya" pindah input | | ⏳ | | |

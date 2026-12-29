@@ -1,4 +1,4 @@
-# Security Review — LetCycle Mobile (Week 14)
+# Security Review — LetCycle Mobile
 
 Tanggal pemeriksaan: 21 Desember 2026, diperbarui 23 Desember 2026 untuk Fase 1–6 (butir 12–17). Semua butir di bawah **diuji langsung**, bukan sekadar dicentang;
 cara memeriksanya ditulis di kolom "Bukti" agar bisa diulang.

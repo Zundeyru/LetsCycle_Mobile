@@ -1,19 +1,125 @@
 # LetCycle Mobile
 
-Aplikasi mobile LetCycle (Expo SDK 58, React Native, TypeScript, Expo Router) untuk mencatat setoran sampah,
-menemukan TPS/bank sampah terdekat, dan berjual-beli produk daur ulang. Backend-nya **Supabase yang sama dengan
-LetCycle Web**, jadi akun, produk, pesanan, setoran, berita, dan TPS tersinkron di kedua platform.
+**LetCycle** adalah aplikasi mobile untuk mengelola sampah rumah tangga dari awal sampai akhir: memilah, menyetor ke
+TPS atau bank sampah terdekat, melihat estimasi uang dari setoran, dan berjual beli produk daur ulang.
 
-## Menjalankan aplikasi
+**Masalah yang diselesaikan.** Banyak warga sebenarnya mau memilah sampah, tetapi tidak tahu harus menyetor ke mana,
+berapa nilainya, dan siapa yang mau membeli hasil olahannya. Informasi TPS, harga sampah, dan pasar produk daur ulang
+tersebar dan sulit dijangkau dari HP.
+
+**Target pengguna.**
+- Warga/rumah tangga yang ingin menyetor sampah terpilah dan melihat kontribusinya.
+- UMKM dan pengrajin produk daur ulang yang ingin berjualan tanpa membuat toko online sendiri.
+- Pengelola LetCycle (admin) yang mengatur berita, titik TPS, kurir, tarif, dan penarikan saldo.
+
+Aplikasi ini memakai backend **Supabase yang sama dengan LetCycle Web**, jadi akun, produk, pesanan, setoran, berita,
+dan TPS tersinkron di kedua platform.
+
+## Tech Stack
+
+| Bagian | Teknologi |
+|---|---|
+| Aplikasi | **Expo SDK 58**, **React Native 0.88**, React 19, **TypeScript**, **Expo Router** (navigasi berbasis file), React Compiler |
+| State | Zustand (+ persist AsyncStorage), sesi login di **SecureStore** |
+| Fitur perangkat | expo-location (GPS, geofence), expo-notifications (push FCM + notifikasi lokal), expo-camera, expo-sensors (kompas, goyang HP), expo-image, react-native-maps |
+| Backend | **Supabase**: PostgreSQL + Row Level Security, Auth (kode OTP email), Storage, Realtime, Edge Functions (Deno) |
+| Pembayaran | **Midtrans Core API – QRIS** (sandbox), lewat Edge Function `create-qris`, `check-payment`, `midtrans-webhook` |
+| Build & rilis | **EAS Build** (APK preview), GitHub Actions (menjaga Supabase tetap aktif) |
+
+## Akun Demo
+
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Admin | `admin@letcycle.test` | `11223344` |
+| Pengguna | `user@letcycle.test` | `iqbal2018` |
+| Pengguna 2 (pemilik "Toko Contoh LetCycle") | `iqbal@gmail.com` | `iqbal2018` |
+
+Kata sandi ini sengaja publik dan hanya untuk akun demo. Detail & cara mengecek akun: [docs/akun-demo.md](docs/akun-demo.md).
+Data contoh (produk, pesanan, setoran, berita, TPS) sudah terisi: [docs/data-demo.md](docs/data-demo.md).
+
+## Fitur Utama
+
+- **Beranda**: ringkasan kontribusi (kg, jumlah setor, estimasi uang), tombol cepat Catat setoran, setoran terakhir,
+  TPS terdekat, harga sampah, dan berita terbaru.
+- **Setoran sampah**: pilih jenis sampah dan TPS, isi berat, foto bukti, estimasi uang dihitung database; draf
+  tersimpan otomatis; riwayat dengan status Menunggu ditimbang / Selesai / Dibatalkan.
+- **Lokasi**: daftar TPS & bank sampah urut jarak dari GPS, jam buka, jenis sampah yang diterima, tombol **Rute** ke
+  Google Maps, kompas, dan pengingat saat berada di dekat titik setor.
+- **Marketplace**: cari & filter kategori, detail produk, wishlist, keranjang. Produk yang stoknya habis tetap tampil
+  dengan label "Stok habis".
+- **Checkout & QRIS**: ongkir per toko = berat paket (kg, dibulatkan ke atas, berat volume p×l×t÷5.000) × tarif
+  wilayah Rp4.000 / Rp6.000 / Rp8.000 per kg. Pembeli membayar biaya layanan 5%; bayar dengan **QRIS Midtrans**
+  (mode uji). Status lunas otomatis lewat webhook + Realtime.
+- **Lacak paket**: nomor pelacakan `LCX-…`, status dan riwayat perjalanan yang diperbarui langsung.
+- **Toko Saya**: satu akun untuk belanja dan berjualan. Kelola produk (pilihan kemasan Kecil/Sedang/Besar/Ukuran
+  sendiri), Pesanan Masuk, **Saldo & Penarikan** (hasil penjualan dikurangi biaya admin 5%).
+- **Notifikasi**: riwayat notifikasi pesanan, setoran, dan berita.
+- **Panel Admin**: berita, lokasi TPS, pengguna, kurir, penarikan saldo (transfer manual), pendapatan LetCycle,
+  tarif & biaya, dan cek notifikasi.
+
+Fitur yang tidak ditampilkan dalam screenshot:
+- **Mode Kurir**: akun yang ditunjuk admin mengambil tugas jemput, lalu memperbarui status jemput → transit → antar.
+- **Kamera**: memotret sampah untuk foto bukti setoran (bisa dibuka dengan menggoyangkan HP di Beranda).
+- **Push notifikasi**: kabar pesanan, kurir, dan berita muncul di HP walaupun aplikasi ditutup (FCM, hanya di APK).
+
+## Screenshot
+
+Diambil dari APK di HP Android (Realme, lebar 360 dp) dengan data demo.
+
+| Beranda | Marketplace | Lokasi | Setoran | Checkout |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/images/app-beranda.jpg" width="180" alt="Beranda"> | <img src="docs/images/app-marketplace.jpg" width="180" alt="Marketplace"> | <img src="docs/images/app-lokasi.jpg" width="180" alt="Lokasi TPS"> | <img src="docs/images/app-setoran.jpg" width="180" alt="Setoran sampah"> | <img src="docs/images/app-checkout.jpg" width="180" alt="Checkout"> |
+
+| QRIS (mode uji) | Lacak Paket | Toko Saya | Panel Admin | Pendapatan |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/images/app-qris.jpg" width="180" alt="Bayar QRIS"> | <img src="docs/images/app-lacak-paket.jpg" width="180" alt="Lacak paket"> | <img src="docs/images/app-toko-saya.jpg" width="180" alt="Toko Saya"> | <img src="docs/images/app-panel-admin.jpg" width="180" alt="Panel Admin"> | <img src="docs/images/app-pendapatan.jpg" width="180" alt="Pendapatan admin"> |
+
+## Cara Menjalankan Lokal
+
+Prasyarat: **Node.js 20 atau lebih baru** (diuji dengan Node 24), Git, dan salah satu dari: HP Android dengan
+**Expo Go** versi SDK 58, emulator Android, atau browser.
 
 ```bash
-npm install
-npx expo start          # dev server; tekan a (Android), i (iOS), w (web)
-npx tsc --noEmit        # typecheck
-npx expo lint           # lint
+git clone https://github.com/Zundeyru/LetsCycle_Mobile.git
+cd LetsCycle_Mobile
+npm ci                 # pasang dependensi persis sesuai package-lock.json
+npx expo start         # jalankan dev server
 ```
 
-Konfigurasi dibaca otomatis sesuai mode (lihat `.env.example`):
+Lalu:
+- **HP**: buka Expo Go, pindai kode QR yang tampil di terminal (HP dan laptop di jaringan Wi-Fi yang sama).
+- **Emulator Android**: tekan `a` di terminal.
+- **Browser**: tekan `w` di terminal (versi web dari aplikasi mobile).
+
+Masuk dengan salah satu [akun demo](#akun-demo). Tidak perlu membuat file `.env`: `.env.development` dan
+`.env.production` sudah ada di repo dan hanya berisi URL Supabase + publishable key (publik, dilindungi RLS).
+
+Pemeriksaan kode:
+
+```bash
+npx tsc --noEmit       # typecheck
+npx expo lint          # lint
+npx expo-doctor        # cek dependensi & konfigurasi Expo
+```
+
+Catatan: push notifikasi dan peta interaktif tidak tersedia di Expo Go/web; gunakan APK (lihat Rilis APK).
+
+## Video Marketing
+
+- Instagram: **[TAUTAN_INSTAGRAM]** <!-- ganti dengan tautan video Instagram (publik) -->
+- Video menandai/menyebut **gitkarya.rajatransform.com**.
+
+## Rilis APK
+
+Unduh **`app.apk`** dari halaman [GitHub Releases](https://github.com/Zundeyru/LetsCycle_Mobile/releases) (rilis
+terbaru), lalu pasang di HP Android. Bila diminta, izinkan "Pasang aplikasi dari sumber tidak dikenal". Versi web
+(`web-dist.zip`) ada di rilis yang sama.
+
+---
+
+# Dokumentasi teknis
+
+## Konfigurasi lingkungan
 
 | File | Dipakai saat |
 |---|---|
@@ -21,37 +127,19 @@ Konfigurasi dibaca otomatis sesuai mode (lihat `.env.example`):
 | `.env.production` | `npx expo export` dan build EAS (preview APK / production AAB) |
 
 Isinya hanya URL Supabase + publishable key (publik, dilindungi RLS) + `EXPO_PUBLIC_APP_ENV`. **Jangan** menaruh
-`service_role` atau secret apa pun di file `EXPO_PUBLIC_*` — isinya tertanam di aplikasi dan bisa dibaca siapa pun.
+`service_role` atau secret apa pun di file `EXPO_PUBLIC_*`: isinya tertanam di aplikasi dan bisa dibaca siapa pun.
+Contoh lengkap ada di `.env.example`.
 
-Expo Go cukup untuk sebagian besar fitur. Push notification jarak jauh di Android membutuhkan development build
-(`npx eas-cli@latest build --profile development --platform android`).
-
-## Fitur
-
-- **Beranda**: dasbor kontribusi (setoran selesai), menu cepat, setoran terakhir, TPS terdekat (jarak + jam buka),
-  harga sampah, berita. Tiap bagian dimuat paralel dan punya keadaan memuat/kosong/gagal sendiri.
-- **Setoran**: catat setoran (kategori, berat, TPS, foto bukti), draf tersimpan, riwayat berhalaman.
-- **Lokasi**: peta TPS, GPS, urutan jarak, geofence + notifikasi lokal, kompas.
-- **Akun & email**: daftar dengan kode konfirmasi di email (diketik di aplikasi), layar selamat datang sekali.
-- **Marketplace & Toko Saya**: satu akun untuk membeli dan berjualan (tanpa tombol ganti mode).
-  - Kota se-Jawa (119) + pin lokasi alamat dan toko. Ongkir = berat paket (kg, dibulatkan ke atas; berat volume
-    p×l×t÷5.000) × tarif wilayah Rp4.000 / Rp6.000 / Rp8.000 per kg, dihitung database. Form produk memakai pilihan
-    kemasan Kecil/Sedang/Besar/Ukuran sendiri.
-  - Biaya admin di kedua pihak, dihitung database dari harga produk: penjual dipotong 5%, pembeli membayar biaya
-    layanan 5% (masuk ke total QRIS). Ongkir tidak kena biaya.
-  - Bayar dengan **QRIS Midtrans** (sandbox: pita "MODE UJI"). Status lunas otomatis lewat webhook + Realtime.
-  - **Kurir LetCycle** (akun yang ditunjuk admin): nomor pelacakan `LCX-…`, layar Lacak paket yang diperbarui
-    langsung, Mode Kurir (ambil tugas → jemput → transit → antar).
-  - **Tarik saldo**: saldo dari subtotal pesanan yang diterima. Admin mentransfer manual lalu mencatat nomor referensi.
-- **Notifikasi** (ajakan izin push bila belum aktif), **Akun**, **Panel Admin** (berita, TPS, pengguna, kurir, penarikan,
-  pendapatan, tarif & biaya, cek notifikasi — khusus admin).
+Expo Go cukup untuk sebagian besar fitur. Push notifikasi jarak jauh di Android membutuhkan APK/development build
+(`npx eas-cli@latest build --profile development --platform android`). APK preview dibuat tanpa kunci Google Maps,
+sehingga Lokasi menampilkan daftar TPS + tombol Rute sebagai pengganti peta ([docs/setup-maps.md](docs/setup-maps.md)).
 
 ## Struktur folder
 
 ```
 src/
   app/          Layar (Expo Router). (tabs)/ = 5 tab bawah; _layout.tsx = navigator, guard, ErrorBoundary
-  components/   Komponen per fitur; common/ = komponen bersama (Button, StatusChip, EmptyState, ...)
+  components/   Komponen per fitur (deposits/, marketplace/, location/, ...); common/ = komponen bersama
   constants/    theme.ts (design token), env.ts, listPerformance.ts, images.ts
   context/      AuthContext (sesi & profil)
   hooks/        useHomeDashboard, useDeposits, usePagedQuery, useResponsive, useUserLocation, ...
@@ -64,7 +152,9 @@ supabase/
                 menjalankan ulang migrasi lama mengembalikan seller_balance & shipping_breakdown ke versi lama)
   functions/    Edge Function (Deno): send-push, create-qris, check-payment, midtrans-webhook
   templates/    template email konfirmasi (kode OTP)
-docs/           dokumentasi per minggu (lihat di bawah)
+  seed_demo.sql, count_demo.sql, check_demo_accounts.sql, demo-images/   data & akun demo (docs/data-demo.md)
+scripts/demo/   buat & unggah foto produk demo
+docs/           dokumentasi (lihat di bawah); docs/images = screenshot
 ```
 
 ## Build & rilis (EAS)
@@ -119,12 +209,14 @@ dan bisa dijalankan manual dari tab **Actions → Supabase tetap aktif → Run w
 | Dokumen | Isi |
 |---|---|
 | [docs/setup-pembayaran-pengiriman.md](docs/setup-pembayaran-pengiriman.md) | **Urutan migrasi, secret, deploy Edge Function, webhook Midtrans, kurir, tarik saldo, sandbox → production, hasil uji** |
+| [docs/data-demo.md](docs/data-demo.md) | Data demo: unggah foto, seed_demo.sql, count_demo.sql |
+| [docs/akun-demo.md](docs/akun-demo.md) | Akun demo (admin, pengguna), cek SQL hanya-baca, langkah perbaikan di Dashboard |
 | [docs/setup-email.md](docs/setup-email.md) | Email konfirmasi kode OTP, Redirect URL, template, SMTP |
 | [docs/setup-maps.md](docs/setup-maps.md) | Peta tanpa kunci Google Maps (tampilan pengganti di APK) |
-| [docs/week11-push.md](docs/week11-push.md) | Setup push notification (FCM, Edge Function, migrasi) |
-| [docs/week12-state.md](docs/week12-state.md) | State management & lifecycle |
-| [docs/performance.md](docs/performance.md) | Week 13: pengukuran performa & memori + uji ulang |
-| [docs/ui-guidelines.md](docs/ui-guidelines.md) | Week 14: design token, komponen, responsif |
-| [docs/security-review.md](docs/security-review.md) | Week 14: review keamanan |
-| [docs/qa-checklist.md](docs/qa-checklist.md) | Week 14: QA otomatis (web) & manual (HP) |
-| [docs/release-notes.md](docs/release-notes.md) | Week 14: versi, build, aturan versioning |
+| [docs/push-notification.md](docs/push-notification.md) | Setup push notification (FCM, Edge Function, migrasi) |
+| [docs/state-lifecycle.md](docs/state-lifecycle.md) | State management & lifecycle |
+| [docs/performance.md](docs/performance.md) | Pengukuran performa & memori + uji ulang |
+| [docs/ui-guidelines.md](docs/ui-guidelines.md) | Design token, komponen, responsif |
+| [docs/security-review.md](docs/security-review.md) | Review keamanan |
+| [docs/qa-checklist.md](docs/qa-checklist.md) | QA otomatis (web) & manual (HP) |
+| [docs/release-notes.md](docs/release-notes.md) | Versi, build, aturan versioning |

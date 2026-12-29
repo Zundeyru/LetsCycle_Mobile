@@ -1,4 +1,4 @@
-# Week 13 — Performance & Memory
+# Performa & Memori
 
 ## 1. Cara mengukur
 
@@ -33,14 +33,14 @@
 | Ketik 7 huruf di pencarian Marketplace | 1 request | 2 request | 2 request | Sama dengan sesudah optimasi (debounce 300 ms). |
 | **Ukuran foto upload** (foto 4032×3024, 5,02 MB) | **gagal di web** (bug, lihat 5) | **88,6 KB**, 1080×810 JPEG | – | `storageService` tidak berubah; foto avatar uji (bagian 2a) tersimpan 6,4 KB. |
 
-### 2a. Uji ulang Bagian A (Week 13 + regresi Week 5–12)
+### 2a. Uji ulang Bagian A (performa + regresi fitur sebelumnya)
 
 Semua uji di **build produksi web** yang sama, profil Chrome bersih per skrip, tanpa error JS:
 
 | Uji | Hasil |
 |---|---|
 | Background ↔ foreground 5× (AppState disimulasikan lewat `visibilitychange`) | Tiap kembali ke depan: **tepat 1** request badge notifikasi (tidak ada listener ganda); saat background **0** `watchPosition` aktif, kembali tepat **1**; background < 60 dtk tidak memuat ulang Beranda (0 request), > 60 dtk memuat ulang **tepat 1×**. 9/9 |
-| Regresi Week 5–12: guard + returnTo, Setoran GET/refresh/error offline, ringkasan agregat, draf tersimpan setelah restart, kamera → foto bukti Setoran, 401 → keluar otomatis, logout | 17/17 |
+| Regresi fitur sebelumnya: guard + returnTo, Setoran GET/refresh/error offline, ringkasan agregat, draf tersimpan setelah restart, kamera → foto bukti Setoran, 401 → keluar otomatis, logout | 17/17 |
 | Lokasi: izin, GPS + akurasi, urutan jarak, geofence masuk/pindah/keluar, watch berhenti saat blur & hidup lagi, Setor di sini → login → TPS terpilih | 20/20 |
 | Notifikasi: daftar, badge, ketuk → detail pesanan, tandai dibaca (status baca dikembalikan setelah uji) | 11/11 |
 | Beranda baru: tamu/user, semua tautan & menu, Wishlist di Marketplace | 24/24 |
@@ -76,7 +76,7 @@ Kesimpulan: tidak ada re-render berlebihan yang perlu `memo` manual. `memo` hany
   `initialNumToRender: 8`, `maxToRenderPerBatch: 8`, `windowSize: 7`, `removeClippedSubviews` (Android saja).
 - **Pagination** `range()` Supabase + `onEndReached` (20 per halaman) di: Marketplace, **Pesanan Saya, Pesanan
   Masuk, Produk Saya** (baru), Notifikasi, Berita — memakai satu hook bersama `src/hooks/usePagedQuery.ts`
-  (pola Week 9: `useEffect` + `AbortController`, hasil halaman lama diabaikan bila filter/tab berganti).
+  (pola daftar data: `useEffect` + `AbortController`, hasil halaman lama diabaikan bila filter/tab berganti).
 - `getItemLayout` dipakai bila ukuran item tetap: daftar berita horizontal di Beranda (lebar kartu tetap 260/320 px).
   Di daftar vertikal **tidak** dipakai karena tinggi item bergantung panjang teks (nama produk, isi notifikasi,
   alamat), sehingga tinggi tetap akan membuat posisi scroll meleset.

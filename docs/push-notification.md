@@ -1,4 +1,4 @@
-# Week 11 — Push Notification
+# Push Notification
 
 Alur lengkap:
 
@@ -73,7 +73,7 @@ npx supabase functions deploy send-push --no-verify-jwt
 otomatis oleh Supabase di dalam function dan **tidak pernah** ada di aplikasi.
 (Opsional) bila "Enhanced push security" Expo aktif: `npx supabase secrets set EXPO_ACCESS_TOKEN=<token>`.
 
-## Demo Week 11
+## Demo
 
 1. Buka dev build → login → muncul penjelasan **"Aktifkan notifikasi?"** → *Izinkan Notifikasi* → dialog sistem → Izinkan.
 2. Akun → Pengaturan: tertulis *"Perangkat ini terdaftar untuk push notification."* (token tersimpan di `push_tokens`).

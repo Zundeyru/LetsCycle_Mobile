@@ -33,12 +33,12 @@ npx eas-cli@latest build --profile production --platform android   # hanya untuk
 - Setoran sampah dengan foto bukti, draf tersimpan, riwayat berhalaman.
 - Marketplace (beli), Toko Saya (jual), pesanan, wishlist, keranjang, alamat — data sama dengan web.
 - Lokasi: peta TPS, GPS, geofence, kompas; kamera & goyang untuk foto sampah.
-- Notifikasi: daftar & badge; push (butuh development/preview build + migrasi Week 11).
+- Notifikasi: daftar & badge; push (butuh development/preview build + migrasi push).
 - Foto profil terlihat oleh pengguna lain (penjual di produk, penulis ulasan, lawan transaksi).
-- Week 14: UI konsisten (token web), responsif HP kecil–tablet, penanganan error (timeout, offline, 5xx, respons rusak,
+- UI konsisten (token web), responsif HP kecil–tablet, penanganan error (timeout, offline, 5xx, respons rusak,
   ErrorBoundary), konfigurasi dev/prod, log aman, ikon & splash LetCycle, review keamanan.
 
-Tambahan setelah Week 13 (Fase 1–6, 22–23 Des 2026; panduan server: `docs/setup-pembayaran-pengiriman.md`):
+Tambahan berikutnya (Fase 1–6, 22–23 Des 2026; panduan server: `docs/setup-pembayaran-pengiriman.md`):
 
 - **Layar awal**: belum login → pilih **Masuk**, **Daftar akun baru**, atau **Lihat-lihat dulu sebagai tamu** (pilihan
   tamu diingat sampai keluar dari akun).
@@ -67,7 +67,7 @@ Tambahan setelah Week 13 (Fase 1–6, 22–23 Des 2026; panduan server: `docs/se
   sebagai file `.native` itu sendiri. Tidak terlihat di Expo Go (peta asli dipakai) maupun web. Perbaikan: tampilan
   pengganti dipindah ke `TpsMapFallback.tsx` dan `PinMapFallback.tsx` (tanpa varian `.native`). Perlu build ulang.
 
-- Logo masih ikon sederhana buatan Week 14 (`TODO: ganti logo final`).
+- Logo masih ikon sederhana sementara (`TODO: ganti logo final`).
 - Push: sisi server lengkap (migrasi, Vault, `SEND_PUSH_SECRET`, `send-push` terdeploy; panggilan tanpa secret
   ditolak 401). Pengecekan 29 Des 2026: **0 HP terdaftar**, sehingga tidak ada push yang terkirim, dan berita terbit tidak
   membuat riwayat. Diperbaiki dengan migrasi `20261228000000_push_diagnostics.sql` + ajakan izin di layar Notifikasi +

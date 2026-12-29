@@ -25,10 +25,10 @@ export const OrderCard = memo(function OrderCard({ order, counterpart, onPress }
       onPress={() => onPress(order.id)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.top}>
-        <Text style={styles.shop} numberOfLines={1}>
+        <Text style={styles.shop} numberOfLines={3}>
           {counterpart}
         </Text>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusBadge status={order.status} style={styles.noShrink} />
       </View>
       {first && (
         <View style={styles.item}>
@@ -60,9 +60,10 @@ export const OrderCard = memo(function OrderCard({ order, counterpart, onPress }
 const styles = StyleSheet.create({
   card: { gap: Spacing.md, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface, boxShadow: '0px 4px 12px rgba(23, 51, 41, 0.06)' },
   pressed: { opacity: 0.85 },
-  // Nama & status tidak muat satu baris (layar sempit) -> status turun ke baris bawah, bukan memotong nama.
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
-  shop: { flexGrow: 1, flexShrink: 1, minWidth: 0, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
+  // Layar sempit: nama turun ke baris berikutnya (maks. 3) (bukan "Pembeli: Ma..."), label status tetap utuh.
+  top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  noShrink: { flexShrink: 0 },
+  shop: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   thumb: { width: 56, height: 56, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: Colors.primaryLight },
   thumbImage: { width: '100%', height: '100%' },

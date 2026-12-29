@@ -79,11 +79,13 @@ const styles = StyleSheet.create({
   rowDone: { borderLeftColor: Colors.primary },
   rowCancelled: { opacity: 0.7 },
   rowIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  rowCopy: { flex: 1, gap: 2 },
+  // Kolom teks minimal separuh baris; label status boleh turun 2 baris.
+  rowCopy: { flex: 1, minWidth: '50%', gap: 2 },
   rowTitle: { color: Colors.text, fontFamily: FontFamily.semiBold, fontSize: FontSize.body },
   rowMeta: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   rowValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.small },
   statusPill: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
@@ -94,7 +96,7 @@ const styles = StyleSheet.create({
   },
   statusPillDone: { backgroundColor: Colors.primary },
   statusPillCancelled: { backgroundColor: Colors.border },
-  statusText: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
+  statusText: { flexShrink: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.caption },
   statusTextDone: { color: Colors.surface },
   statusTextCancelled: { color: Colors.secondaryText },
   pressed: { opacity: 0.75 },
