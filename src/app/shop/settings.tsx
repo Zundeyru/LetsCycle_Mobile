@@ -30,6 +30,7 @@ export default function ShopSettingsScreen() {
             <View style={styles.card}>
               <Text style={styles.title}>Data toko</Text>
               <ShopForm
+                userId={user.id}
                 initial={{ shopName: user.shopName ?? '', shopCity: user.shopCity ?? '', shopDescription: user.shopDescription ?? '' }}
                 submitLabel="Simpan"
                 onSubmit={async (input) => {

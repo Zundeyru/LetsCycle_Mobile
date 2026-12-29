@@ -69,9 +69,15 @@ interface AppStore {
   marketplaceFilter: MarketplaceFilter;
   /** Penjelasan izin notifikasi sudah pernah ditampilkan (tidak ditanya berulang-ulang). */
   pushPromptSeen: boolean;
+  /** Akun yang baru dikonfirmasi & belum melihat layar Selamat datang (muncul sekali, tahan tutup-buka aplikasi). */
+  welcomePendingFor: string | null;
+  /** Pengguna memilih "Lihat-lihat dulu sebagai tamu" di layar awal (tidak ditanya lagi sampai logout). */
+  guestMode: boolean;
   pushStatus: PushStatus;
 
   setPushPromptSeen(seen: boolean): void;
+  setWelcomePendingFor(userId: string | null): void;
+  setGuestMode(guestMode: boolean): void;
   setPushStatus(status: PushStatus): void;
   setCartCount(count: number): void;
   setUnreadCount(count: number): void;
@@ -106,9 +112,13 @@ export const useAppStore = create<AppStore>()(
       productDrafts: {},
       marketplaceFilter: { search: '', categoryId: null },
       pushPromptSeen: false,
+      welcomePendingFor: null,
+      guestMode: false,
       pushStatus: { state: 'idle' },
 
       setPushPromptSeen: (pushPromptSeen) => set({ pushPromptSeen }),
+      setWelcomePendingFor: (welcomePendingFor) => set({ welcomePendingFor }),
+      setGuestMode: (guestMode) => set({ guestMode }),
       setPushStatus: (pushStatus) => set({ pushStatus }),
       setCartCount: (cartCount) => set({ cartCount }),
       setUnreadCount: (unreadCount) => set({ unreadCount }),
@@ -122,7 +132,8 @@ export const useAppStore = create<AppStore>()(
       setMarketplaceFilter: (marketplaceFilter) => set({ marketplaceFilter }),
       clearSavedData: () =>
         set({ depositDrafts: {}, productDrafts: {}, marketplaceFilter: { search: '', categoryId: null }, preferences: DEFAULT_PREFERENCES }),
-      resetSession: () => set({ cartCount: 0, unreadCount: 0, pushStatus: { state: 'idle' } }),
+      // Setelah logout layar awal (Masuk / Daftar / Tamu) muncul lagi.
+      resetSession: () => set({ cartCount: 0, unreadCount: 0, pushStatus: { state: 'idle' }, guestMode: false }),
     }),
     {
       name: 'letcycle-app-state',
@@ -135,6 +146,8 @@ export const useAppStore = create<AppStore>()(
         productDrafts: state.productDrafts,
         marketplaceFilter: state.marketplaceFilter,
         pushPromptSeen: state.pushPromptSeen,
+        welcomePendingFor: state.welcomePendingFor,
+        guestMode: state.guestMode,
       }),
       // Data lama tanpa field baru tetap valid: gabungkan dengan nilai default.
       // Week 14: data tersimpan yang RUSAK (mis. diubah manual / versi lama) dikembalikan ke nilai bawaan,
@@ -155,6 +168,8 @@ export const useAppStore = create<AppStore>()(
           productDrafts: isRecord(saved.productDrafts) ? saved.productDrafts : current.productDrafts,
           marketplaceFilter: validFilter ? (filter as MarketplaceFilter) : current.marketplaceFilter,
           pushPromptSeen: typeof saved.pushPromptSeen === 'boolean' ? saved.pushPromptSeen : current.pushPromptSeen,
+          welcomePendingFor: typeof saved.welcomePendingFor === 'string' ? saved.welcomePendingFor : null,
+          guestMode: saved.guestMode === true,
         };
       },
       onRehydrateStorage: () => (_state, error) => {

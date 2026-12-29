@@ -63,6 +63,7 @@ export default function MyShopScreen() {
                 : 'Akunmu tetap sama untuk belanja. Isi data toko di bawah untuk mulai menjual produk daur ulang.'}
             </Text>
             <ShopForm
+              userId={user.id}
               initial={{ shopName: user.shopName ?? '', shopCity: user.shopCity ?? '', shopDescription: user.shopDescription ?? '' }}
               submitLabel={user.shopName ? 'Buka Toko Lagi' : 'Buka Toko'}
               onSubmit={async (input) => {

@@ -47,7 +47,10 @@ export const OrderCard = memo(function OrderCard({ order, counterpart, onPress }
         </View>
       )}
       <View style={styles.bottom}>
-        <Text style={styles.code}>{order.code}</Text>
+        <Text style={styles.code}>
+          {order.code}
+          {order.paidWithSimulation ? ' · Simulasi' : ''}
+        </Text>
         <Text style={styles.total}>{formatRupiah(order.total)}</Text>
       </View>
     </Pressable>

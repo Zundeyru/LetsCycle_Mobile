@@ -71,6 +71,15 @@
         }
       ],
       [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Izinkan $(PRODUCT_NAME) menyimpan gambar QRIS pembayaran ke galeri agar bisa kamu unggah di aplikasi e-wallet.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Izinkan $(PRODUCT_NAME) memakai lokasimu saat aplikasi dibuka untuk menampilkan jarak ke TPS dan bank sampah terdekat serta mengingatkanmu saat berada di dekat titik setor.",
@@ -85,6 +94,15 @@
         {
           "color": "#3A7D44",
           "defaultChannel": "pesanan"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
         }
       ],
       "expo-font",

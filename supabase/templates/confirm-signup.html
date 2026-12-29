@@ -1,0 +1,66 @@
+<!--
+  Template Supabase "Confirm signup" untuk LetCycle (mobile & web).
+  Subjek: Kode konfirmasi akun LetCycle
+  - {{ .Token }}           : kode yang diketik di aplikasi mobile (cara utama).
+  - {{ .ConfirmationURL }} : tombol cadangan; WAJIB tetap ada karena pendaftaran di web memakainya.
+  Cara memasang: docs/setup-email.md
+-->
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kode konfirmasi akun LetCycle</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F5F7F2;font-family:Arial,Helvetica,sans-serif;color:#263238;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F7F2;">
+      <tr>
+        <td align="center" style="padding:24px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="background-color:#174A4A;padding:20px 24px;">
+                <span style="display:inline-block;width:10px;height:10px;border-radius:5px;background-color:#A7C957;"></span>
+                <span style="color:#FFFFFF;font-size:20px;font-weight:bold;letter-spacing:0.3px;padding-left:6px;">LetCycle</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px 8px 24px;">
+                <h1 style="margin:0 0 12px 0;font-size:22px;line-height:30px;color:#174A4A;">Konfirmasi akun LetCycle kamu</h1>
+                <p style="margin:0 0 20px 0;font-size:15px;line-height:23px;color:#5B6661;">
+                  Terima kasih sudah bergabung. Ketik kode di bawah ini di aplikasi LetCycle untuk mengaktifkan akunmu.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:0 24px;">
+                <div style="background-color:#E8F0E2;border-radius:12px;padding:18px 12px;">
+                  <span style="font-family:'Courier New',Courier,monospace;font-size:36px;line-height:42px;font-weight:bold;letter-spacing:10px;color:#174A4A;">{{ .Token }}</span>
+                </div>
+                <p style="margin:10px 0 0 0;font-size:13px;line-height:19px;color:#6B7470;">Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku dari LetCycle.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 24px 8px 24px;">
+                <p style="margin:0 0 14px 0;font-size:14px;line-height:21px;color:#5B6661;">Atau tekan tombol ini dari HP yang terpasang aplikasi LetCycle (atau dari browser bila mendaftar lewat web):</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-radius:12px;background-color:#3A7D44;">
+                      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:12px;">Konfirmasi akun</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 24px 24px 24px;border-top:1px solid #E1E8DC;">
+                <p style="margin:0;font-size:12px;line-height:18px;color:#6B7470;">
+                  Kamu menerima email ini karena alamat ini dipakai untuk mendaftar di LetCycle. Kalau bukan kamu, abaikan saja email ini; akun tidak akan aktif tanpa kode di atas.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

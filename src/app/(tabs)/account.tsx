@@ -21,13 +21,16 @@ import { Card } from '@/components/common/Card';
 import { useAuth } from '@/context/AuthContext';
 import { Colors, FontFamily, FontSize, Radius, Spacing, Tone } from '@/constants/theme';
 import { useProfilePhoto } from '@/hooks/useProfilePhoto';
+import { useQuery } from '@/hooks/useQuery';
+import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProfileService } from '@/lib/supabase/profileService';
+import { CourierService } from '@/lib/supabase/shipmentService';
 import { UnreadBadge } from '@/components/navigation/UnreadBadge';
 import { errorMessage } from '@/shared/errors';
 import { useAppStore } from '@/store/appStore';
 
-type IconName = 'shield-account-outline' | 'bell-outline' | 'storefront-outline' | 'receipt-text-outline' | 'cart-outline' | 'heart-outline' | 'map-marker-outline' | 'account-edit-outline' | 'cog-outline' | 'history' | 'help-circle-outline';
+type IconName = 'shield-account-outline' | 'bell-outline' | 'storefront-outline' | 'receipt-text-outline' | 'cart-outline' | 'heart-outline' | 'map-marker-outline' | 'account-edit-outline' | 'cog-outline' | 'history' | 'help-circle-outline' | 'truck-delivery-outline';
 type AccountLink = { label: string; icon: IconName; href?: Href; showUnread?: boolean };
 
 /** Satu akun untuk membeli dan berjualan: toko dikelola lewat "Toko Saya" (tanpa tombol ganti mode). */
@@ -42,6 +45,7 @@ const shoppingLinks: AccountLink[] = [
 
 /** Hanya tampil untuk role admin (app_metadata.role); database tetap menolak non-admin. */
 const adminLinks: AccountLink[] = [{ label: 'Panel Admin', icon: 'shield-account-outline', href: '/admin' }];
+const courierLinks: AccountLink[] = [{ label: 'Mode Kurir', icon: 'truck-delivery-outline', href: '/courier' }];
 
 const accountLinks: AccountLink[] = [
   { label: 'Edit Profil', icon: 'account-edit-outline', href: '/profile/edit' },
@@ -87,6 +91,9 @@ export default function AccountScreen() {
   const [avatarError, setAvatarError] = useState('');
   const [removingAvatar, setRemovingAvatar] = useState(false);
   const { bottomInset } = useResponsive();
+  // Menu "Mode Kurir" hanya untuk kurir aktif (ditunjuk admin). Dicek ulang saat tab Akun dibuka lagi.
+  const courier = useQuery(user ? `courier-active-${user.id}` : null, (signal) => CourierService.isActive(signal), 'Gagal memeriksa akun kurir.');
+  useReloadOnRefocus(courier.reload);
 
   // 2.2 FUNCTION
   const removeAvatar = async () => {
@@ -118,8 +125,8 @@ export default function AccountScreen() {
     setLogoutError('');
     try {
       await logout();
-      // replace: layar Akun dikeluarkan dari riwayat, jadi tombol back tidak membukanya lagi.
-      router.replace('/(auth)/login');
+      // replace: layar Akun dikeluarkan dari riwayat. Setelah keluar, layar awal (Masuk / Daftar / Tamu) muncul lagi.
+      router.replace('/(auth)/start');
     } catch (error) {
       setLogoutError(error instanceof Error ? error.message : 'Tidak dapat keluar dari akun.');
     }
@@ -162,6 +169,13 @@ export default function AccountScreen() {
 
         <Text style={styles.sectionTitle}>Belanja & toko</Text>
         <LinkList links={shoppingLinks} />
+
+        {courier.data === true && (
+          <>
+            <Text style={styles.sectionTitle}>Kurir LetCycle</Text>
+            <LinkList links={courierLinks} />
+          </>
+        )}
 
         {isAdmin && (
           <>

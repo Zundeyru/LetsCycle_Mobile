@@ -38,11 +38,42 @@ npx eas-cli@latest build --profile production --platform android   # hanya untuk
 - Week 14: UI konsisten (token web), responsif HP kecil–tablet, penanganan error (timeout, offline, 5xx, respons rusak,
   ErrorBoundary), konfigurasi dev/prod, log aman, ikon & splash LetCycle, review keamanan.
 
+Tambahan setelah Week 13 (Fase 1–6, 22–23 Des 2026; panduan server: `docs/setup-pembayaran-pengiriman.md`):
+
+- **Layar awal**: belum login → pilih **Masuk**, **Daftar akun baru**, atau **Lihat-lihat dulu sebagai tamu** (pilihan
+  tamu diingat sampai keluar dari akun).
+- **Daftar dengan kode email** (OTP diketik di aplikasi, tautan email sebagai cadangan ke `letcycle://`) dan layar
+  **Selamat datang** sekali setelah akun aktif.
+- **Ongkir per kg × zona**: 119 kabupaten/kota se-Jawa, pin lokasi alamat & toko, berat tagih = max(timbangan, volume),
+  dihitung database. Peta tanpa kunci Google Maps (tampilan pengganti di APK).
+- **Bayar dengan QRIS Midtrans** (sandbox): QR + hitung mundur, simpan QR, status lunas otomatis (webhook + Realtime),
+  pita "MODE UJI". Uang simulasi lama menjadi Rp0 dan berlabel "Simulasi".
+- **Kurir LetCycle**: nomor pelacakan `LCX-…`, layar **Lacak paket** yang diperbarui langsung, **Mode Kurir**, dan
+  **Panel Admin → Kurir**.
+- **Tarik saldo** dengan transfer manual admin (**Panel Admin → Penarikan**, nomor referensi / alasan tolak).
+- **Push notification Android** lewat Firebase Cloud Messaging (`google-services.json` + kunci FCM V1 di EAS).
+
 ### Masalah yang diketahui
 
+- **Build `preview` pertama (build 1, 23 Des 2026) langsung tertutup saat dibuka.** Log HP (`adb logcat`):
+  `Failed to create an instance of class androidx.work.impl.WorkDatabase` di `WorkManagerInitializer`. Penyebab: template
+  Expo SDK 58 menyalakan R8 (`android.enableMinifyInReleaseBuilds=true`) dan R8 merusak kelas database WorkManager
+  (dipakai push/FCM). Perbaikan: plugin `expo-build-properties` dengan `enableMinifyInReleaseBuilds: false` dan
+  `enableShrinkResourcesInReleaseBuilds: false` di `app.json` (APK sedikit lebih besar, tanpa pengacakan kode).
+  Patch paket Expo juga disamakan (`expo-doctor` 20/20). Perlu build ulang.
+- **Build `preview` kedua (23 Des 2026): tab Lokasi dan "Pakai lokasi saya" di form alamat error** (layar galat, tampak
+  seperti masalah koneksi). Log HP: `Element type is invalid … got: undefined` di `TpsMap`. Penyebab: `TpsMap.native.tsx` dan
+  `PinMap.native.tsx` mengimpor tampilan pengganti dari `@/components/location/TpsMap`/`PinMap`, yang di Android terbaca
+  sebagai file `.native` itu sendiri. Tidak terlihat di Expo Go (peta asli dipakai) maupun web. Perbaikan: tampilan
+  pengganti dipindah ke `TpsMapFallback.tsx` dan `PinMapFallback.tsx` (tanpa varian `.native`). Perlu build ulang.
+
 - Logo masih ikon sederhana buatan Week 14 (`TODO: ganti logo final`).
-- Push notification belum diuji di HP sampai migrasi `20261221000000_push_notifications.sql`, secret Vault, dan
-  Edge Function `send-push` dipasang (lihat `docs/week11-push.md`).
+- Push: sisi server sudah lengkap (migrasi, Vault, `SEND_PUSH_SECRET`, `send-push` terdeploy 23 Des 2026; panggilan
+  tanpa secret ditolak 401). Penerimaan di HP **belum diuji** — perlu APK `preview`.
+- QRIS, kurir, dan penarikan sudah lolos uji otomatis (database + layar web), tetapi **belum diuji di HP**
+  (simulator Midtrans, dua HP untuk Realtime). Lihat `docs/qa-checklist.md` bagian B.
+- "Simpan QR" memakai izin tulis galeri; karena `WRITE_EXTERNAL_STORAGE` diblokir, penyimpanan kemungkinan gagal di
+  **Android 9 ke bawah** (pembeli tetap bisa memindai dari layar atau menyalin tautan QR). Belum diuji di HP.
 - Pengukuran performa di HP fisik (FPS peta, CPU/RAM) belum dilakukan — lihat `docs/performance.md` bagian 8.
 
 ## Aturan menaikkan versi

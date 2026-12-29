@@ -33,6 +33,9 @@ export interface AddressRow {
   phone: string;
   full_address: string;
   city: string;
+  city_code: string | null;
+  lat: number | null;
+  lng: number | null;
   is_default: boolean;
   created_at: string;
 }
@@ -56,6 +59,9 @@ export interface ProductRow {
   price: number;
   stock: number;
   weight_gram: number | null;
+  length_cm?: number | null;
+  width_cm?: number | null;
+  height_cm?: number | null;
   status: ProductStatus;
   takedown_reason: string | null;
   image_path: string | null;
@@ -107,6 +113,30 @@ export interface OrderRow {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Diisi database saat lunas: dummy = uang simulasi lama (tidak dihitung saldo), sandbox/production = QRIS Midtrans. */
+  payment_environment: PaymentEnvironment | null;
+  payment_method: 'simulasi' | 'qris' | null;
+  /** Rincian ongkir (Fase 2): disimpan saat checkout, tidak berubah walau tarif berubah. */
+  shipping_zone: 'same_city' | 'same_province' | 'other_province' | null;
+  shipping_service: 'reguler' | 'kargo' | null;
+  billable_weight_kg: number | null;
+  shipping_rate_per_kg: number | null;
+}
+
+export type PaymentEnvironment = 'dummy' | 'sandbox' | 'production';
+export type PaymentStatus = 'pending' | 'settled' | 'expired' | 'failed' | 'refund_needed';
+
+/** Baris tabel payments (hanya bisa dibaca pembeli pesanan; ditulis Edge Function). */
+export interface PaymentRow {
+  id: number;
+  order_id: number;
+  attempt: number;
+  amount: number;
+  status: PaymentStatus;
+  environment: 'sandbox' | 'production';
+  qr_url: string | null;
+  expires_at: string;
+  settled_at: string | null;
 }
 
 export interface OrderItemRow {

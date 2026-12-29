@@ -30,7 +30,5 @@ export const SELLER_ORDER_TABS: { key: string; label: string; statuses: OrderSta
   { key: 'other', label: 'Belum Bayar/Batal/Retur', statuses: ['unpaid', 'cancelled', 'return_requested', 'returned'] },
 ];
 
-/** Ongkir flat per toko dari RPC checkout di database (simulasi). Hanya untuk pratinjau di keranjang. */
-export const SHIPPING_FEE_PER_SHOP = 9000;
 /** Pengembalian boleh diajukan maksimal 7 hari setelah pesanan selesai (aturan RPC request_return). */
 export const RETURN_WINDOW_DAYS = 7;

@@ -13,7 +13,9 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
+import { TpsMapFallback } from '@/components/location/TpsMapFallback';
 import type { TpsMapProps } from '@/components/location/tpsMapProps';
+import { NATIVE_MAPS_AVAILABLE } from '@/lib/location/mapsAvailability';
 import { Colors, Radius } from '@/constants/theme';
 
 /** Area awal peta (Kota Malang, lokasi semua TPS di database) sebelum posisi user diketahui. */
@@ -21,8 +23,13 @@ const INITIAL_REGION = { latitude: -7.96, longitude: 112.62, latitudeDelta: 0.08
 const USER_DELTA = 0.03;
 
 // 1.2 EXPORT FUNCTION
+/** APK Android tanpa kunci Google Maps -> pengganti (bukan peta abu-abu kosong). */
+export function TpsMap(props: TpsMapProps) {
+  return NATIVE_MAPS_AVAILABLE ? <NativeTpsMap {...props} /> : <TpsMapFallback {...props} />;
+}
+
 /** Peta Android/iOS. Versi web ada di TpsMap.tsx. */
-export function TpsMap({ ref, points, userCoordinate, nearestId, selectedId, onSelect, style }: TpsMapProps) {
+function NativeTpsMap({ ref, points, userCoordinate, nearestId, selectedId, onSelect, style }: TpsMapProps) {
   // 2.1 STATE
   const mapRef = useRef<MapView>(null);
   const [isMapReady, setIsMapReady] = useState(false);

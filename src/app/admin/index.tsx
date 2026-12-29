@@ -8,11 +8,13 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 
-type IconName = 'newspaper-variant-multiple-outline' | 'map-marker-multiple-outline' | 'account-group-outline';
+type IconName = 'newspaper-variant-multiple-outline' | 'map-marker-multiple-outline' | 'account-group-outline' | 'truck-delivery-outline' | 'bank-transfer';
 const MENU: { label: string; hint: string; icon: IconName; href: Href }[] = [
   { label: 'Berita', hint: 'Tulis, sunting, terbitkan berita', icon: 'newspaper-variant-multiple-outline', href: '/admin/news' },
   { label: 'Lokasi TPS', hint: 'Tambah/ubah titik setor (bisa pakai GPS)', icon: 'map-marker-multiple-outline', href: '/admin/tps' },
   { label: 'Pengguna', hint: 'Tangguhkan atau aktifkan akun', icon: 'account-group-outline', href: '/admin/users' },
+  { label: 'Penarikan', hint: 'Transfer manual saldo penjual, catat referensi', icon: 'bank-transfer', href: '/admin/withdrawals' },
+  { label: 'Kurir', hint: 'Jadikan pengguna kurir LetCycle atau nonaktifkan', icon: 'truck-delivery-outline', href: '/admin/couriers' },
 ];
 
 /** Panel admin ringkas. Modul lain (produk, pesanan, kategori, laporan, log) tetap di LetCycle Web. */

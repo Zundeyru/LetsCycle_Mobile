@@ -16,12 +16,32 @@ if (APP_ENV !== 'development' && supabaseUrl && !supabaseUrl.startsWith('https:/
   throw new Error(`[app.config] APP_ENV=${APP_ENV} membutuhkan EXPO_PUBLIC_SUPABASE_URL berawalan https://.`);
 }
 
+/**
+ * Kunci Google Maps Android untuk react-native-maps (peta TPS & pemilih titik lokasi). Di SDK 58 kuncinya
+ * diberikan lewat config plugin `react-native-maps` (`androidGoogleMapsApiKey`), bukan android.config.googleMaps.
+ * Sumbernya variabel lingkungan GOOGLE_MAPS_ANDROID_API_KEY (BUKAN EXPO_PUBLIC_*): isi di EAS environment
+ * variables untuk build, atau di .env.local saat `npx expo prebuild/run` lokal. Lihat docs/setup-maps.md.
+ * Expo Go tidak butuh kunci ini.
+ */
+const googleMapsAndroidKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
+
+/**
+ * Firebase (FCM) untuk push notification Android. google-services.json berisi pengenal publik (boleh di-commit,
+ * sesuai dokumentasi Expo). Kunci service account FCM V1 yang RAHASIA tidak disimpan di sini: diunggah ke EAS.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? 'LetCycle',
   slug: config.slug ?? 'LetsCycle_Mobile',
+  plugins: [
+    ...(config.plugins ?? []),
+    ...(googleMapsAndroidKey ? [['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidKey }] as [string, object]] : []),
+  ],
   android: {
     ...config.android,
+    googleServicesFile,
     // SYSTEM_ALERT_WINDOW hanya dipakai overlay mode pengembangan -> diblokir di build untuk pengguna.
     blockedPermissions: [
       ...(config.android?.blockedPermissions ?? []),
@@ -31,5 +51,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     appEnv: APP_ENV,
+    // Dibaca aplikasi (src/lib/location/mapsAvailability.ts): tanpa kunci, APK Android memakai tampilan pengganti
+    // peta (bukan peta abu-abu kosong). Hanya penanda ada/tidak — kuncinya sendiri tidak ikut ke `extra`.
+    googleMapsConfigured: !!googleMapsAndroidKey,
   },
 });

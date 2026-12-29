@@ -83,6 +83,11 @@ export default function AddressesScreen() {
                 <Text style={styles.text}>
                   {address.fullAddress}, {address.city}
                 </Text>
+                {!address.cityCode ? (
+                  <Text style={styles.needsCity}>Lengkapi kota: pilih kabupaten/kota dari daftar agar ongkir bisa dihitung.</Text>
+                ) : !address.pin ? (
+                  <Text style={styles.noPin}>Belum ada titik lokasi (dianjurkan untuk kurir).</Text>
+                ) : null}
                 <View style={styles.actions}>
                   <Pressable accessibilityRole="button" disabled={busyId !== null} onPress={() => setEditing(address)} style={styles.action}>
                     <Text style={styles.actionText}>Ubah</Text>
@@ -121,6 +126,8 @@ export default function AddressesScreen() {
 }
 
 const styles = StyleSheet.create({
+  needsCity: { color: Colors.closed, fontFamily: FontFamily.medium, fontSize: FontSize.caption, lineHeight: 17 },
+  noPin: { color: Colors.textMuted, fontFamily: FontFamily.body, fontSize: FontSize.caption },
   safeArea: { flex: 1, backgroundColor: Colors.background },
   scroll: { width: '100%', alignSelf: 'center', padding: Spacing.lg, gap: Spacing.lg },
   card: { gap: Spacing.sm, padding: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.surface },

@@ -18,8 +18,15 @@ interface AuthContextValue {
   /** Alasan pengguna dikeluarkan otomatis (sesi berakhir / akun ditangguhkan), untuk layar login. */
   sessionMessage: string | null;
   clearSessionMessage(): void;
+  /** Pesan untuk kotak info di halaman masuk (mis. tautan konfirmasi kedaluwarsa). */
+  showSessionMessage(message: string): void;
   login(email: string, password: string): Promise<void>;
   register(name: string, email: string, password: string, confirmation: string): Promise<RegisterResult>;
+  /** Konfirmasi akun dengan kode dari email -> sesi aktif -> layar Selamat datang. */
+  verifySignupCode(email: string, code: string): Promise<void>;
+  resendSignupCode(email: string): Promise<void>;
+  /** Tautan konfirmasi (deep link) dibuka -> sesi aktif -> layar Selamat datang. */
+  completeEmailLink(url: string): Promise<void>;
   logout(): Promise<void>;
   /** Mengganti data user setelah profil berubah (mis. foto profil), tanpa memuat ulang. */
   updateUser(user: AppUser): void;
@@ -138,6 +145,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return result;
   }, []);
 
+  /** Akun baru saja terkonfirmasi: aktifkan sesi dan tandai layar Selamat datang (sekali per akun). */
+  const activateConfirmed = useCallback((confirmed: AppUser) => {
+    setSessionMessage(null);
+    useAppStore.getState().setWelcomePendingFor(confirmed.id);
+    setUser(confirmed);
+  }, []);
+
+  const verifySignupCode = useCallback(
+    async (email: string, code: string) => activateConfirmed(await AuthService.verifySignupCode(email, code)),
+    [activateConfirmed],
+  );
+
+  const resendSignupCode = useCallback((email: string) => AuthService.resendSignupCode(email), []);
+
+  const completeEmailLink = useCallback(
+    async (url: string) => activateConfirmed(await AuthService.sessionFromLink(url)),
+    [activateConfirmed],
+  );
+
   const logout = useCallback(async () => {
     manualLogout.current = true;
     try {
@@ -164,14 +190,31 @@ export function AuthProvider({ children }: PropsWithChildren) {
       initializationError,
       sessionMessage,
       clearSessionMessage: () => setSessionMessage(null),
+      showSessionMessage: (message: string) => setSessionMessage(message),
       login,
       register,
+      verifySignupCode,
+      resendSignupCode,
+      completeEmailLink,
       logout,
       updateUser: setUser,
       refreshUser,
       retryInitialization,
     }),
-    [initializationError, isReady, login, logout, refreshUser, register, retryInitialization, sessionMessage, user],
+    [
+      completeEmailLink,
+      initializationError,
+      isReady,
+      login,
+      logout,
+      refreshUser,
+      register,
+      resendSignupCode,
+      retryInitialization,
+      sessionMessage,
+      user,
+      verifySignupCode,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

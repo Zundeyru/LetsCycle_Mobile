@@ -10,7 +10,7 @@ import { productImageUrl } from './productService';
 
 /** Pesanan + nama toko + item. FK ke profiles ada dua (pembeli & penjual), jadi nama FK disebut. */
 export const ORDER_COLUMNS =
-  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, seller:profiles!orders_seller_id_fkey(shop_name, avatar_path), buyer:profiles!orders_buyer_id_fkey(full_name, avatar_path), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
+  'id, code, buyer_id, seller_id, status, subtotal, shipping_fee, total, courier, tracking_number, return_reason, address_snapshot, pay_deadline, created_at, paid_at, shipped_at, completed_at, cancelled_at, payment_environment, payment_method, shipping_zone, shipping_service, billable_weight_kg, shipping_rate_per_kg, seller:profiles!orders_seller_id_fkey(shop_name, avatar_path), buyer:profiles!orders_buyer_id_fkey(full_name, avatar_path), order_items(id, product_id, name_snapshot, price_snapshot, image_snapshot, qty)';
 
 export type OrderWithRelations = Omit<OrderRow, 'updated_at'> & {
   seller: { shop_name: string | null; avatar_path: string | null } | null;
@@ -49,6 +49,14 @@ export function toOrderDto(row: OrderWithRelations): OrderDto {
     shippedAt: row.shipped_at,
     completedAt: row.completed_at,
     cancelledAt: row.cancelled_at,
+    paidWithSimulation: row.payment_environment === 'dummy',
+    paymentMethod: row.payment_method,
+    shipping: {
+      zone: row.shipping_zone,
+      service: row.shipping_service,
+      billableWeightKg: row.billable_weight_kg,
+      ratePerKg: row.shipping_rate_per_kg,
+    },
     items: row.order_items
       .map((item) => ({
         id: item.id,
@@ -136,8 +144,6 @@ export const OrderService = {
     return asArray<Pick<OrderRow, 'id' | 'code'>>(data, 'orderService').map((order) => ({ id: order.id, code: order.code }));
   },
 
-  /** Pembayaran disimulasikan (sama dengan web): unpaid -> paid. */
-  pay: (id: number) => callOrderRpc('pay_order', { p_order_id: id }),
   cancel: (id: number) => callOrderRpc('cancel_order', { p_order_id: id }),
   complete: (id: number) => callOrderRpc('complete_order', { p_order_id: id }),
   requestReturn: (id: number, reason: string) =>

@@ -23,7 +23,7 @@ import { ShopValidator } from '@/shared/validators/shopValidator';
 import { useAppStore } from '@/store/appStore';
 import { logger } from '@/lib/logger';
 
-const EMPTY: ProductFormValues = { categoryId: null, name: '', description: '', price: '', stock: '1', weightGram: '', sku: '', publish: true };
+const EMPTY: ProductFormValues = { categoryId: null, name: '', description: '', price: '', stock: '1', weightGram: '', lengthCm: '', widthCm: '', heightCm: '', sku: '', publish: true };
 const isEmptyDraft = (values: ProductFormValues) => !values.name.trim() && !values.description.trim() && !values.price.trim();
 
 export default function ProductEditorScreen() {
@@ -77,7 +77,8 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
   // karena berkas sementara kamera/galeri bisa sudah dihapus sistem saat aplikasi dibuka lagi.
   const [initialDraft] = useState(() => (product ? null : (useAppStore.getState().productDrafts[userId] ?? null)));
   const saveProductDraft = useAppStore((state) => state.saveProductDraft);
-  const [values, setValues] = useState<ProductFormValues>(product?.values ?? initialDraft ?? EMPTY);
+  // Draf lama (sebelum ada kolom ukuran dus) digabung dengan EMPTY agar kolom baru tidak undefined.
+  const [values, setValues] = useState<ProductFormValues>(product?.values ?? (initialDraft ? { ...EMPTY, ...initialDraft } : EMPTY));
   const [draftRestored, setDraftRestored] = useState(!!initialDraft && !isEmptyDraft(initialDraft));
   useDraftAutosave(values, (draft) => {
     if (!product) saveProductDraft(userId, isEmptyDraft(draft) ? null : draft);
@@ -195,7 +196,25 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
       </View>
       <View style={styles.twoCols}>
         <View style={styles.flex}>
-          <Input label="Berat (gram, opsional)" value={values.weightGram} onChangeText={(text) => set('weightGram', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
+          <Input label="Berat (gram)" value={values.weightGram} onChangeText={(text) => set('weightGram', text.replace(/[^\d]/g, ''))} keyboardType="number-pad" maxLength={6} />
+          <Text style={styles.dimTitle}>Ukuran dus (cm)</Text>
+          <View style={styles.dimRow}>
+            {(['lengthCm', 'widthCm', 'heightCm'] as const).map((key, index) => (
+              <View key={key} style={styles.dimCell}>
+                <Input
+                  label={['Panjang', 'Lebar', 'Tinggi'][index]}
+                  value={values[key]}
+                  onChangeText={(text) => set(key, text.replace(/[^\d]/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                />
+              </View>
+            ))}
+          </View>
+          <Text style={styles.dimHint}>
+            Ongkir memakai berat terbesar antara timbangan dan berat volume (p × l × t / 6.000). Isi berat dan ukuran dus
+            agar ongkir akurat; tanpa ukuran, ongkir dihitung dari berat timbangan saja.
+          </Text>
         </View>
         <View style={styles.flex}>
           <Input label="SKU (opsional)" value={values.sku} onChangeText={(text) => set('sku', text)} autoCapitalize="characters" maxLength={30} />
@@ -231,6 +250,10 @@ function ProductEditor({ userId, product }: { userId: string; product: EditableP
 }
 
 const styles = StyleSheet.create({
+  dimTitle: { color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.small },
+  dimRow: { flexDirection: 'row', gap: Spacing.sm },
+  dimCell: { flex: 1 },
+  dimHint: { color: Colors.textSecondary, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
   safeArea: { flex: 1, backgroundColor: Colors.background },
   padded: { padding: Spacing.xl },
   loading: { marginTop: Spacing.section },

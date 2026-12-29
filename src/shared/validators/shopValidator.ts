@@ -25,14 +25,31 @@ function integer(text: string, field: string, min: number, max: number): number 
   return value;
 }
 
+/** Ukuran dus: diisi ketiganya (1–300 cm) atau dikosongkan semua. */
+function productDimensions(values: ProductFormValues): ProductInput['dimensions'] {
+  const raw = [values.lengthCm ?? '', values.widthCm ?? '', values.heightCm ?? ''].map((value) => value.trim());
+  if (raw.every((value) => !value)) return null;
+  if (raw.some((value) => !value)) throw new AuthError('Isi panjang, lebar, dan tinggi dus sekaligus (atau kosongkan ketiganya).', 'VALIDATION');
+  const [lengthCm, widthCm, heightCm] = raw.map((value, index) => integer(value, ['Panjang', 'Lebar', 'Tinggi'][index], 1, 300));
+  return { lengthCm, widthCm, heightCm };
+}
+
 export const ShopValidator = {
   shop(input: ShopInput): ShopInput {
     const shopDescription = input.shopDescription.trim();
     if (shopDescription.length > 500) throw new AuthError('Deskripsi toko maksimal 500 karakter.', 'VALIDATION');
+    if (!input.cityCode) throw new AuthError('Pilih kabupaten/kota asal pengiriman toko dari daftar.', 'VALIDATION');
+    const pickupAddress = input.pickupAddress.trim();
+    if (pickupAddress && (pickupAddress.length < 5 || pickupAddress.length > 300)) {
+      throw new AuthError('Alamat penjemputan 5–300 karakter (atau kosongkan).', 'VALIDATION');
+    }
     return {
       shopName: length(input.shopName, 3, 60, 'Nama toko'),
       shopCity: length(input.shopCity, 2, 60, 'Kota toko'),
       shopDescription,
+      cityCode: input.cityCode,
+      pin: input.pin,
+      pickupAddress,
     };
   },
 
@@ -49,15 +66,21 @@ export const ShopValidator = {
       price: integer(values.price, 'Harga', 1, ShopLimits.priceMax),
       stock: integer(values.stock, 'Stok', 0, ShopLimits.stockMax),
       weightGram: values.weightGram.trim() ? integer(values.weightGram, 'Berat', 1, ShopLimits.weightMax) : null,
+      dimensions: productDimensions(values),
       sku: sku || null,
       status: values.publish ? 'active' : 'draft',
     };
   },
 
-  withdrawal(amountText: string, bank: string, account: string, available: number) {
+  withdrawal(amountText: string, bank: string, account: string, available: number, holder = '') {
     const amount = integer(amountText, 'Jumlah penarikan', ShopLimits.minWithdrawal, Math.max(ShopLimits.minWithdrawal, available));
     const digits = account.replace(/\D/g, '');
     if (digits.length < 6 || digits.length > 20) throw new AuthError('Nomor rekening harus 6–20 digit.', 'VALIDATION');
-    return { amount, bank: length(bank, 2, 40, 'Nama bank/e-wallet'), account: digits };
+    return {
+      amount,
+      bank: length(bank, 2, 40, 'Nama bank/e-wallet'),
+      account: digits,
+      holder: holder.trim() ? length(holder, 2, 80, 'Nama pemilik rekening') : null,
+    };
   },
 };

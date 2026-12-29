@@ -6,7 +6,7 @@ import { asArray } from '@/shared/errors';
 import { supabase } from './client';
 import { translateDatabaseError } from './errors';
 
-const ADDRESS_COLUMNS = 'id, label, recipient, phone, full_address, city, is_default';
+const ADDRESS_COLUMNS = 'id, label, recipient, phone, full_address, city, city_code, lat, lng, is_default';
 
 function toAddressDto(row: AddressRow): AddressDto {
   return {
@@ -16,6 +16,8 @@ function toAddressDto(row: AddressRow): AddressDto {
     phone: row.phone,
     fullAddress: row.full_address,
     city: row.city,
+    cityCode: row.city_code ?? null,
+    pin: row.lat !== null && row.lng !== null && row.lat !== undefined && row.lng !== undefined ? { latitude: Number(row.lat), longitude: Number(row.lng) } : null,
     isDefault: row.is_default,
   };
 }
@@ -51,6 +53,9 @@ export const AddressService = {
         phone: body.phone,
         full_address: body.fullAddress,
         city: body.city,
+        city_code: body.cityCode,
+        lat: body.pin?.latitude ?? null,
+        lng: body.pin?.longitude ?? null,
         is_default: isDefault,
       })
       .select(ADDRESS_COLUMNS)
@@ -70,6 +75,9 @@ export const AddressService = {
         phone: body.phone,
         full_address: body.fullAddress,
         city: body.city,
+        city_code: body.cityCode,
+        lat: body.pin?.latitude ?? null,
+        lng: body.pin?.longitude ?? null,
         is_default: body.isDefault,
       })
       .eq('id', id);

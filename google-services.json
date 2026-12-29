@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "514285559822",
+    "project_id": "letcycle-mobile",
+    "storage_bucket": "letcycle-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:514285559822:android:8b84526591ac300f261c5f",
+        "android_client_info": {
+          "package_name": "com.letcycle.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBk5nac8YKEz4zz5iCrCbjCoZ8kcp3T6y8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

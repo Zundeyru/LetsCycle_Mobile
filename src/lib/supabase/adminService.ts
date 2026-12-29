@@ -1,5 +1,7 @@
 import type { AdminTpsDto, AdminUserDto, TpsInput } from '@/shared/types/admin';
 import type { NewsDetailDto, NewsInput, NewsSummaryDto } from '@/shared/types/news';
+import type { AdminWithdrawalDto, WithdrawalStatus } from '@/shared/types/shop';
+import type { AdminCourierDto } from '@/shared/types/shipments';
 import { StorageBuckets, type NewsRow, type TpsLocationRow } from '@/shared/types/supabase';
 import { AdminValidator, slugify } from '@/shared/validators/adminValidator';
 import { asArray } from '@/shared/errors';
@@ -138,6 +140,85 @@ export const AdminUserService = {
 
   async setStatus(userId: string, status: 'active' | 'suspended', reason: string): Promise<void> {
     const { error } = await supabase.rpc('admin_set_user_status', { p_user_id: userId, p_status: status, p_reason: reason.trim() });
+    if (error) throw translateDatabaseError(error);
+  },
+};
+
+/** Admin → Kurir: cari pengguna lalu aktifkan/nonaktifkan sebagai kurir internal LetCycle. */
+export const AdminCourierService = {
+  async list(search: string, signal?: AbortSignal): Promise<AdminCourierDto[]> {
+    let rpc = supabase.rpc('admin_list_couriers', { p_search: search.trim() });
+    if (signal) rpc = rpc.abortSignal(signal);
+    const { data, error } = await rpc;
+    if (error) throw translateDatabaseError(error);
+    type Row = { id: string; email: string; full_name: string; status: 'active' | 'suspended'; is_courier: boolean; is_active: boolean; tasks_done: number | string };
+    return asArray<Row>(data, 'adminCourierService').map((row) => ({
+      id: row.id,
+      email: row.email,
+      fullName: row.full_name,
+      status: row.status,
+      isCourier: row.is_courier,
+      isActive: row.is_active,
+      tasksDone: Number(row.tasks_done),
+    }));
+  },
+
+  async setActive(userId: string, active: boolean): Promise<void> {
+    const { error } = await supabase.rpc('admin_set_courier', { p_user_id: userId, p_active: active });
+    if (error) throw translateDatabaseError(error);
+  },
+};
+
+/** Admin → Penarikan: transfer dilakukan admin sendiri di luar aplikasi; di sini hanya dicatat. */
+export const AdminWithdrawalService = {
+  async list(scope: 'requested' | 'done', signal?: AbortSignal): Promise<AdminWithdrawalDto[]> {
+    let rpc = supabase.rpc('admin_list_withdrawals', { p_status: scope });
+    if (signal) rpc = rpc.abortSignal(signal);
+    const { data, error } = await rpc;
+    if (error) throw translateDatabaseError(error);
+    type Row = {
+      id: number;
+      seller_name: string | null;
+      shop_name: string | null;
+      email: string | null;
+      amount: number;
+      bank_name: string;
+      account_number: string | null;
+      account_masked: string;
+      account_holder: string | null;
+      status: WithdrawalStatus;
+      reference: string | null;
+      reject_reason: string | null;
+      payment_environment: string | null;
+      created_at: string;
+      processed_at: string | null;
+    };
+    return asArray<Row>(data, 'adminWithdrawalService').map((row) => ({
+      id: row.id,
+      sellerName: row.seller_name ?? 'Penjual',
+      shopName: row.shop_name,
+      email: row.email ?? '',
+      amount: row.amount,
+      bankName: row.bank_name,
+      accountNumber: row.account_number,
+      accountMasked: row.account_masked,
+      accountHolder: row.account_holder,
+      status: row.status,
+      reference: row.reference,
+      rejectReason: row.reject_reason,
+      environment: row.payment_environment,
+      createdAt: row.created_at,
+      processedAt: row.processed_at,
+    }));
+  },
+
+  async markPaid(id: number, reference: string): Promise<void> {
+    const { error } = await supabase.rpc('admin_mark_withdrawal_paid', { p_withdrawal_id: id, p_reference: reference.trim() });
+    if (error) throw translateDatabaseError(error);
+  },
+
+  async reject(id: number, reason: string): Promise<void> {
+    const { error } = await supabase.rpc('admin_reject_withdrawal', { p_withdrawal_id: id, p_reason: reason.trim() });
     if (error) throw translateDatabaseError(error);
   },
 };

@@ -1,8 +1,9 @@
 import { AuthError, isAuthError, asArray } from '@/shared/errors';
-import type { SellerBalance, ShopInput, WithdrawalDto } from '@/shared/types/shop';
+import type { SellerBalance, ShopInput, WithdrawalDto, WithdrawalStatus } from '@/shared/types/shop';
 import { ShopValidator } from '@/shared/validators/shopValidator';
 
 import { supabase } from './client';
+import { ShopLocationService } from './shopLocationService';
 import { translateDatabaseError } from './errors';
 
 /** Nama toko unik (index lower(shop_name)): pesan khusus untuk galat 23505. */
@@ -23,6 +24,8 @@ export const ShopService = {
       .update({ shop_name: body.shopName, shop_city: body.shopCity, shop_description: body.shopDescription, shop_active: active })
       .eq('id', userId);
     if (error) throw shopError(error);
+    // Fase 2: kota asal pengiriman + titik penjemputan (tabel terpisah, hanya pemilik & admin yang bisa membaca).
+    await ShopLocationService.save(userId, { cityCode: body.cityCode ?? '', pin: body.pin, address: body.pickupAddress || null });
   },
 
   /** Tutup sementara: produk tidak bisa diubah & saldo tidak bisa ditarik sampai toko dibuka lagi. */
@@ -40,27 +43,50 @@ export const ShopService = {
   async withdrawals(signal?: AbortSignal): Promise<WithdrawalDto[]> {
     let query = supabase
       .from('withdrawals')
-      .select('id, amount, bank_name, account_masked, created_at')
+      .select('id, amount, bank_name, account_masked, created_at, payment_environment, status, account_holder, reference, reject_reason, processed_at')
       .order('created_at', { ascending: false })
       .limit(50);
     if (signal) query = query.abortSignal(signal);
     const { data, error } = await query;
     if (error) throw translateDatabaseError(error);
-    type Row = { id: number; amount: number; bank_name: string; account_masked: string; created_at: string };
+    type Row = {
+      id: number;
+      amount: number;
+      bank_name: string;
+      account_masked: string;
+      created_at: string;
+      payment_environment: string | null;
+      status: WithdrawalStatus;
+      account_holder: string | null;
+      reference: string | null;
+      reject_reason: string | null;
+      processed_at: string | null;
+    };
     return asArray<Row>(data, 'shopService').map((row) => ({
       id: row.id,
       amount: row.amount,
       bankName: row.bank_name,
       accountMasked: row.account_masked,
       createdAt: row.created_at,
+      simulated: row.payment_environment === 'dummy',
+      status: row.status,
+      accountHolder: row.account_holder,
+      reference: row.reference,
+      rejectReason: row.reject_reason,
+      processedAt: row.processed_at,
     }));
   },
 
-  /** Penarikan saldo hasil penjualan (disimulasikan oleh RPC web). Bukan top up. */
-  async withdraw(amountText: string, bank: string, account: string, available: number): Promise<void> {
+  /** Ajukan penarikan: saldo langsung dicadangkan, admin mentransfer manual lalu mencatat nomor referensi. */
+  async withdraw(amountText: string, bank: string, account: string, available: number, holder = ''): Promise<void> {
     try {
-      const body = ShopValidator.withdrawal(amountText, bank, account, available);
-      const { error } = await supabase.rpc('request_withdrawal', { p_amount: body.amount, p_bank: body.bank, p_account: body.account });
+      const body = ShopValidator.withdrawal(amountText, bank, account, available, holder);
+      const { error } = await supabase.rpc('request_withdrawal', {
+        p_amount: body.amount,
+        p_bank: body.bank,
+        p_account: body.account,
+        p_holder: body.holder,
+      });
       if (error) throw translateDatabaseError(error);
     } catch (error) {
       if (isAuthError(error)) throw error;

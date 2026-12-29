@@ -69,7 +69,12 @@ export interface AddressDto {
   recipient: string;
   phone: string;
   fullAddress: string;
+  /** Nama kota (teks; dipakai web). Untuk alamat baru diisi otomatis dari kota yang dipilih. */
   city: string;
+  /** Kode kota (tabel cities). Null = alamat lama: perlu "Lengkapi kota" sebelum checkout. */
+  cityCode: string | null;
+  /** Titik lokasi (dianjurkan, tidak wajib). */
+  pin: { latitude: number; longitude: number } | null;
   isDefault: boolean;
 }
 
@@ -108,5 +113,33 @@ export interface OrderDto {
   shippedAt: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
+  /** true = dibayar dengan uang simulasi lama (sebelum QRIS); ditampilkan berlabel "Simulasi". */
+  paidWithSimulation: boolean;
+  paymentMethod: 'simulasi' | 'qris' | null;
+  /** Rincian ongkir yang dihitung database saat checkout (null untuk pesanan lama). */
+  shipping: {
+    zone: ShippingZone | null;
+    service: 'reguler' | 'kargo' | null;
+    billableWeightKg: number | null;
+    ratePerKg: number | null;
+  };
   items: OrderItemDto[];
+}
+
+export type ShippingZone = 'same_city' | 'same_province' | 'other_province';
+
+/** Rincian ongkir satu toko dari RPC shipping_quote (dihitung database). */
+export interface ShippingQuoteDto {
+  sellerId: string;
+  shopName: string;
+  originCity: string;
+  destinationCity: string;
+  zone: ShippingZone;
+  service: 'reguler' | 'kargo';
+  actualWeightKg: number;
+  volumeWeightKg: number;
+  billableWeightKg: number;
+  ratePerKg: number;
+  shippingFee: number;
+  subtotal: number;
 }

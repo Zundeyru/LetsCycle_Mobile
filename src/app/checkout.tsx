@@ -20,7 +20,33 @@ import { showMessage } from '@/lib/ui/dialogs';
 import { cartItemProblem, shopCount } from '@/shared/cartRules';
 import { errorMessage } from '@/shared/errors';
 import { formatRupiah } from '@/shared/format';
-import { SHIPPING_FEE_PER_SHOP } from '@/shared/orderStatus';
+import { SHIPPING_ZONE_LABEL, ShippingService } from '@/lib/supabase/shippingService';
+import { useReloadOnRefocus } from '@/hooks/useReloadOnRefocus';
+import type { ShippingQuoteDto } from '@/shared/types/marketplace';
+
+const kg = (value: number) => `${value.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg`;
+
+/** Satu baris ongkir per toko, angka asli dari shipping_quote (database). */
+function ShippingLine({ quote }: { quote: ShippingQuoteDto }) {
+  const byVolume = quote.volumeWeightKg > quote.actualWeightKg;
+  return (
+    <View style={styles.quote} accessible>
+      <View style={styles.line}>
+        <Text style={styles.quoteShop} numberOfLines={1}>
+          Ongkir {quote.shopName}
+        </Text>
+        <Text style={styles.lineValue}>{formatRupiah(quote.shippingFee)}</Text>
+      </View>
+      <Text style={styles.quoteDetail}>
+        {quote.originCity} → {quote.destinationCity} · {SHIPPING_ZONE_LABEL[quote.zone]}
+      </Text>
+      <Text style={styles.quoteDetail}>
+        {quote.service === 'kargo' ? 'Kargo' : 'Reguler'} · {quote.billableWeightKg} kg × {formatRupiah(quote.ratePerKg)}/kg
+        {byVolume ? ` (berat volume ${kg(quote.volumeWeightKg)} > timbangan ${kg(quote.actualWeightKg)})` : ` (berat ${kg(quote.actualWeightKg)}, dibulatkan ke atas)`}
+      </Text>
+    </View>
+  );
+}
 
 export default function CheckoutScreen() {
   const { user } = useAuth();
@@ -37,19 +63,37 @@ export default function CheckoutScreen() {
   const items = cart.data ?? [];
   const shops = shopCount(items);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const shipping = shops * SHIPPING_FEE_PER_SHOP;
   const blocked = items.some((item) => cartItemProblem(item, user?.id));
+  const selectedAddress = list.find((address) => address.id === addressId) ?? null;
+  const needsCity = !!selectedAddress && !selectedAddress.cityCode;
+  // Ongkir dihitung DATABASE (shipping_quote); dimuat ulang saat alamat atau isi keranjang berubah.
+  const cartKey = items.map((item) => `${item.productId}x${item.qty}`).join(',');
+  const quote = useQuery(
+    addressId && items.length > 0 && !needsCity ? `quote-${addressId}-${cartKey}` : null,
+    (signal) => ShippingService.quote(addressId ?? 0, signal),
+    'Ongkir belum bisa dihitung.',
+  );
+  const shipping = (quote.data ?? []).reduce((sum, row) => sum + row.shippingFee, 0);
+  const quoteReady = quote.status === 'success';
+  // Kembali dari "Alamat Saya" (melengkapi kota) -> daftar alamat terbaru.
+  useReloadOnRefocus(addresses.reload);
 
   const placeOrder = async () => {
     if (!addressId) return;
     setPlacing(true);
     try {
       const orders = await OrderService.checkout(addressId);
+      // replace: layar checkout tidak bisa dibuka lagi dengan tombol kembali (keranjang sudah kosong).
+      if (orders.length === 1) {
+        // Satu toko -> langsung ke layar QRIS.
+        router.replace({ pathname: '/orders/pay/[id]', params: { id: String(orders[0].id) } });
+        return;
+      }
+      // Beberapa toko = beberapa pesanan, masing-masing dibayar dengan QRIS-nya sendiri dari tab "Belum Bayar".
       showMessage(
         'Pesanan dibuat',
-        `${orders.length} pesanan (${orders.map((order) => order.code).join(', ')}) menunggu pembayaran dalam 24 jam.`,
+        `${orders.length} pesanan (${orders.map((order) => order.code).join(', ')}) menunggu pembayaran dalam 24 jam. Bayar tiap pesanan dengan QRIS dari tab Belum Bayar.`,
       );
-      // replace: layar checkout tidak bisa dibuka lagi dengan tombol kembali (keranjang sudah kosong).
       router.replace({ pathname: '/orders', params: { tab: 'unpaid' } });
     } catch (error) {
       showMessage('Checkout gagal', errorMessage(error, 'Coba lagi beberapa saat lagi.'));
@@ -143,16 +187,32 @@ export default function CheckoutScreen() {
                 </View>
               ))}
               <View style={styles.divider} />
-              <View style={styles.line}>
-                <Text style={styles.lineName}>Ongkir flat per toko</Text>
-                <Text style={styles.lineValue}>{formatRupiah(shipping)}</Text>
-              </View>
+              {needsCity ? (
+                <View style={styles.notice}>
+                  <Text style={styles.noticeText}>Alamat ini dibuat sebelum ongkir per kota. Lengkapi kabupaten/kotanya dulu.</Text>
+                  <Button variant="secondary" size="md" onPress={() => router.push('/addresses')}>
+                    Lengkapi kota
+                  </Button>
+                </View>
+              ) : quote.status === 'loading' ? (
+                <ActivityIndicator color={Colors.primary} />
+              ) : quote.status === 'error' ? (
+                <View style={styles.notice}>
+                  <Text accessibilityRole="alert" style={styles.noticeText}>{quote.error}</Text>
+                  <Button variant="secondary" size="md" onPress={quote.retry}>
+                    Coba lagi
+                  </Button>
+                </View>
+              ) : (
+                (quote.data ?? []).map((row) => <ShippingLine key={row.sellerId} quote={row} />)
+              )}
               <View style={styles.line}>
                 <Text style={styles.totalLabel}>Total bayar</Text>
-                <Text style={styles.totalValue}>{formatRupiah(subtotal + shipping)}</Text>
+                <Text style={styles.totalValue}>{quoteReady ? formatRupiah(subtotal + shipping) : '–'}</Text>
               </View>
               <Text style={styles.note}>
-                Pesanan dipisah per toko. Pembayaran disimulasikan (tanpa uang sungguhan), batas waktu bayar 24 jam.
+                Ongkir dihitung per toko: berat terbesar antara timbangan dan ukuran dus (p × l × t / 6.000), dibulatkan ke
+                atas, dikali tarif zona kota asal → tujuan. Pesanan dipisah per toko dan dibayar dengan QRIS, batas waktu bayar 24 jam.
               </Text>
             </View>
           </ScrollView>
@@ -162,8 +222,8 @@ export default function CheckoutScreen() {
                 Ada produk yang tidak tersedia. Kembali ke keranjang untuk menyesuaikan.
               </Text>
             )}
-            <Button loading={placing} disabled={!addressId || blocked || showForm} onPress={() => void placeOrder()}>
-              Buat Pesanan · {formatRupiah(subtotal + shipping)}
+            <Button loading={placing} disabled={!addressId || blocked || showForm || !quoteReady} onPress={() => void placeOrder()}>
+              {quoteReady ? `Buat Pesanan · ${formatRupiah(subtotal + shipping)}` : 'Buat Pesanan'}
             </Button>
           </View>
         </>
@@ -194,6 +254,11 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: Colors.border },
   totalLabel: { flex: 1, color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
+  quote: { gap: 2 },
+  quoteShop: { flex: 1, color: Colors.text, fontFamily: FontFamily.medium, fontSize: FontSize.body },
+  quoteDetail: { color: Colors.textSecondary, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
+  notice: { gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.sm, backgroundColor: Colors.primarySoft },
+  noticeText: { color: Colors.text, fontFamily: FontFamily.body, fontSize: FontSize.small, lineHeight: 19 },
   note: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18 },
   footer: { width: '100%', alignSelf: 'center', gap: Spacing.sm, padding: Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surface },
   error: { color: Colors.danger, fontFamily: FontFamily.medium, fontSize: FontSize.small },

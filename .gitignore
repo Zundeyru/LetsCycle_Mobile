@@ -43,3 +43,10 @@ yarn-error.*
 
 # local backend database (dev)
 .data/
+
+# Supabase CLI (proyek yang di-link, versi CLI)
+supabase/.temp/
+
+# Kunci RAHASIA service account Firebase/Google (diunggah ke EAS, jangan di-commit)
+*firebase-adminsdk*.json
+*service-account*.json

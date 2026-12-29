@@ -7,8 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useAuth } from '@/context/AuthContext';
-import { errorMessage } from '@/shared/errors';
+import { errorMessage, isAuthError } from '@/shared/errors';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
+import { useAppStore } from '@/store/appStore';
 
 export default function LoginScreen() {
   const { login, sessionMessage, clearSessionMessage } = useAuth();
@@ -26,6 +27,11 @@ export default function LoginScreen() {
       // Setelah berhasil, route guard di _layout membuka layar asal (returnTo) atau Beranda.
       await login(email, password);
     } catch (requestError) {
+      // Email belum dikonfirmasi: buka layar kode (kirim kode baru), bukan hanya pesan galat.
+      if (isAuthError(requestError) && requestError.code === 'EMAIL_NOT_CONFIRMED') {
+        router.push({ pathname: '/(auth)/verify', params: { email: email.trim(), resend: '1', ...(returnTo ? { returnTo } : {}) } });
+        return;
+      }
       setError(errorMessage(requestError, 'Tidak dapat masuk. Coba lagi.'));
     } finally {
       setLoading(false);
@@ -40,8 +46,13 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Kembali ke beranda"
-            onPress={() => router.replace('/(tabs)')}
+            accessibilityLabel="Kembali"
+            onPress={() => {
+              // Dari layar sebelumnya (mis. tamu menekan aksi yang butuh akun): kembali ke sana.
+              // Kalau tidak ada: ke layar awal (pilih Masuk / Daftar / Tamu), bukan langsung masuk sebagai tamu.
+              if (router.canGoBack()) router.back();
+              else router.replace(useAppStore.getState().guestMode ? '/(tabs)' : { pathname: '/(auth)/start', params: returnTo ? { returnTo } : {} });
+            }}
             style={styles.back}>
             <MaterialCommunityIcons name="arrow-left" size={20} color={Colors.forest} />
           </Pressable>

@@ -21,7 +21,6 @@ import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { cartItemProblem } from '@/shared/cartRules';
 import { errorMessage } from '@/shared/errors';
 import { formatRupiah } from '@/shared/format';
-import { SHIPPING_FEE_PER_SHOP } from '@/shared/orderStatus';
 import type { CartItemDto } from '@/shared/types/marketplace';
 import { MarketplaceLimits } from '@/shared/validators/marketplaceValidator';
 import { useAppStore } from '@/store/appStore';
@@ -60,7 +59,6 @@ export default function CartScreen() {
   const groups = groupByShop(items);
   const problems = items.filter((item) => cartItemProblem(item, user?.id));
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const shipping = groups.length * SHIPPING_FEE_PER_SHOP;
 
   const changeQty = async (item: CartItemDto, qty: number) => {
     const previous = cart.data;
@@ -162,13 +160,14 @@ export default function CartScreen() {
               <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Ongkir ({groups.length} toko × {formatRupiah(SHIPPING_FEE_PER_SHOP)})</Text>
-              <Text style={styles.summaryValue}>{formatRupiah(shipping)}</Text>
+              <Text style={styles.summaryLabel}>Ongkir ({groups.length} toko)</Text>
+              <Text style={styles.summaryLabel}>Dihitung saat checkout</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{formatRupiah(subtotal + shipping)}</Text>
+              <Text style={styles.totalLabel}>Total belanja</Text>
+              <Text style={styles.totalValue}>{formatRupiah(subtotal)}</Text>
             </View>
+            <Text style={styles.summaryLabel}>Ongkir dihitung saat checkout dari berat/ukuran paket dan kota tujuan.</Text>
             {problems.length > 0 && (
               <Text accessibilityRole="alert" style={styles.problem}>
                 Hapus atau sesuaikan produk yang bertanda merah sebelum checkout.

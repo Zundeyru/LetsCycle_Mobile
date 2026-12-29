@@ -10,18 +10,18 @@ import { useAuth } from '@/context/AuthContext';
 import { AppStrings } from '@/constants/strings';
 import { errorMessage } from '@/shared/errors';
 import { Colors, FontFamily, FontSize, Radius, Spacing } from '@/constants/theme';
+import { useAppStore } from '@/store/appStore';
 
 export default function RegisterScreen() {
   const { register } = useAuth();
-  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  // `email`: dari tombol "Ganti email" di layar kode, agar isian tidak diketik ulang.
+  const { returnTo, email: emailParam } = useLocalSearchParams<{ returnTo?: string; email?: string }>();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(emailParam ?? '');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  /** Email tujuan konfirmasi, bila project Supabase mewajibkan konfirmasi email. */
-  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
 
   const emailRef = useRef<TextInputRef>(null);
   const passwordRef = useRef<TextInputRef>(null);
@@ -32,8 +32,11 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       const result = await register(name, email, password, confirmation);
+      // Konfirmasi email wajib -> layar kode (tidak perlu keluar ke browser).
       // Tanpa konfirmasi email, sesi langsung aktif dan route guard membuka Beranda / layar asal.
-      if (result.needsEmailConfirmation) setConfirmEmail(email.trim());
+      if (result.needsEmailConfirmation) {
+        router.replace({ pathname: '/(auth)/verify', params: { email: email.trim(), ...(returnTo ? { returnTo } : {}) } });
+      }
     } catch (requestError) {
       setError(errorMessage(requestError, 'Tidak dapat membuat akun. Coba lagi.'));
     } finally {
@@ -50,7 +53,12 @@ export default function RegisterScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Kembali"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+            onPress={() => {
+              // Dari layar sebelumnya (mis. tamu menekan aksi yang butuh akun): kembali ke sana.
+              // Kalau tidak ada: ke layar awal (pilih Masuk / Daftar / Tamu), bukan langsung masuk sebagai tamu.
+              if (router.canGoBack()) router.back();
+              else router.replace(useAppStore.getState().guestMode ? '/(tabs)' : { pathname: '/(auth)/start', params: returnTo ? { returnTo } : {} });
+            }}
             style={styles.back}>
             <MaterialCommunityIcons name="arrow-left" size={20} color={Colors.forest} />
           </Pressable>
@@ -61,18 +69,7 @@ export default function RegisterScreen() {
             <Text style={styles.brandName}>LetCycle</Text>
           </View>
 
-          {confirmEmail ? (
-            <View style={styles.confirm}>
-              <MaterialCommunityIcons name="email-check-outline" size={40} color={Colors.primary} />
-              <Text accessibilityRole="header" style={styles.title}>Cek email kamu.</Text>
-              <Text style={styles.subtitle}>
-                Kami mengirim tautan konfirmasi ke {confirmEmail}. Buka tautannya, lalu masuk dengan akun barumu.
-              </Text>
-              <Button onPress={() => router.replace(loginHref)} style={styles.submit}>
-                Ke halaman masuk
-              </Button>
-            </View>
-          ) : (
+          {(
             <>
               <Text accessibilityRole="header" style={styles.title}>Mulai langkah baikmu.</Text>
               <Text style={styles.subtitle}>Buat akun dan tumbuhkan manfaat dari sampah.</Text>
@@ -118,7 +115,6 @@ const styles = StyleSheet.create({
   form: { gap: Spacing.lg, marginTop: Spacing.xl },
   error: { color: Colors.danger, fontFamily: FontFamily.body, fontSize: FontSize.small },
   submit: { marginTop: Spacing.sm },
-  confirm: { marginTop: Spacing.xl, gap: Spacing.sm },
   notice: { marginTop: Spacing.lg, color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 18, textAlign: 'center' },
   loginPrompt: { flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: Spacing.lg },
   promptText: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.small },

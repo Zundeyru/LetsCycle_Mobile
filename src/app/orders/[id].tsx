@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { StateView } from '@/components/common/StateView';
+import { CopyField } from '@/components/marketplace/CopyField';
 import { OrderStatusBadge } from '@/components/marketplace/OrderStatusBadge';
 import { StarRating } from '@/components/marketplace/StarRating';
 import { KeyboardAware } from '@/components/common/KeyboardAware';
@@ -18,11 +19,14 @@ import { useQuery } from '@/hooks/useQuery';
 import { useRefreshOnForeground } from '@/hooks/useRefreshOnForeground';
 import { useResponsive } from '@/hooks/useResponsive';
 import { OrderService } from '@/lib/supabase/orderService';
+import { ShipmentService } from '@/lib/supabase/shipmentService';
+import { SHIPPING_ZONE_LABEL } from '@/lib/supabase/shippingService';
 import { confirmAction, showMessage } from '@/lib/ui/dialogs';
 import { errorMessage } from '@/shared/errors';
 import { formatRupiah } from '@/shared/format';
 import { RETURN_WINDOW_DAYS } from '@/shared/orderStatus';
 import type { OrderDto } from '@/shared/types/marketplace';
+import { SHIPMENT_STATUS_LABEL } from '@/shared/types/shipments';
 
 const dateTime = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const formatDate = (iso: string) => dateTime.format(new Date(iso));
@@ -30,11 +34,24 @@ const formatDate = (iso: string) => dateTime.format(new Date(iso));
 function timeline(order: OrderDto) {
   return [
     { label: 'Pesanan dibuat', at: order.createdAt },
-    { label: 'Dibayar', at: order.paidAt },
+    { label: order.paidWithSimulation ? 'Dibayar (Simulasi)' : 'Dibayar', at: order.paidAt },
     { label: `Dikirim${order.courier ? ` (${order.courier})` : ''}`, at: order.shippedAt },
     { label: 'Diterima pembeli', at: order.completedAt },
     { label: 'Dibatalkan', at: order.cancelledAt },
   ].filter((step): step is { label: string; at: string } => step.at !== null);
+}
+
+/** "Reguler · sesama provinsi · 2 kg × Rp7.000/kg" — dari kolom yang disimpan database saat checkout. */
+function shippingDetail(order: OrderDto): string | null {
+  const { service, zone, billableWeightKg, ratePerKg } = order.shipping;
+  if (!service || !zone || !billableWeightKg || !ratePerKg) return null;
+  return `${service === 'kargo' ? 'Kargo' : 'Reguler'} · ${SHIPPING_ZONE_LABEL[zone]} · ${billableWeightKg} kg × ${formatRupiah(ratePerKg)}/kg`;
+}
+
+function paymentLabel(order: OrderDto): string {
+  if (order.paymentMethod === 'qris') return 'QRIS';
+  if (order.paidWithSimulation || order.paymentMethod === 'simulasi') return 'Simulasi (uang uji lama)';
+  return order.paidAt ? 'Dibayar' : 'Belum dibayar';
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -55,6 +72,18 @@ export default function OrderDetailScreen() {
   const order = useQuery(validId && user ? `order-${id}` : null, (signal) => OrderService.get(id, signal), 'Gagal memuat pesanan.');
   const data = order.data;
   useRefreshOnForeground(order.reload);
+  const shipment = useQuery(validId && user ? `order-shipment-${id}` : null, (signal) => ShipmentService.forOrder(id, signal), 'Gagal memuat pengiriman.');
+  const shipmentData = shipment.data;
+  // Status pengiriman berubah (kurir mengambil/menjemput/mengantar) -> muat ulang tanpa menarik layar.
+  const reloadOrder = order.reload;
+  const reloadShipment = shipment.reload;
+  useEffect(() => {
+    if (!validId || !user) return;
+    return ShipmentService.subscribe(id, null, () => {
+      reloadShipment();
+      reloadOrder();
+    });
+  }, [id, validId, user, reloadShipment, reloadOrder]);
   const isBuyer = !!data && data.buyerId === user?.id;
   const isSeller = !!data && data.sellerId === user?.id;
   const reviewed = useQuery(
@@ -65,7 +94,6 @@ export default function OrderDetailScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<{ productId: number; rating: number; comment: string } | null>(null);
   const [returnReason, setReturnReason] = useState<string | null>(null);
-  const [shipping, setShipping] = useState<{ courier: string; tracking: string } | null>(null);
   /** Waktu saat layar dibuka (render harus murni, jadi Date.now() tidak dipanggil di render). */
   const [openedAt] = useState(() => Date.now());
 
@@ -77,6 +105,7 @@ export default function OrderDetailScreen() {
       showMessage('Berhasil', success);
       order.reload();
       reviewed.reload();
+      shipment.reload();
       return true;
     } catch (error) {
       showMessage('Gagal', errorMessage(error, 'Coba lagi beberapa saat lagi.'));
@@ -135,6 +164,7 @@ export default function OrderDetailScreen() {
             </View>
             <OrderStatusBadge status={data.status} />
           </View>
+          <CopyField label="Nomor pesanan" value={data.code} />
           {data.status === 'unpaid' && (
             <Text style={styles.warning}>Bayar sebelum {formatDate(data.payDeadline)} atau pesanan dibatalkan otomatis.</Text>
           )}
@@ -217,9 +247,17 @@ export default function OrderDetailScreen() {
             <Text style={styles.text}>Ongkir</Text>
             <Text style={styles.text}>{formatRupiah(data.shippingFee)}</Text>
           </View>
+          {shippingDetail(data) ? <Text style={styles.caption}>{shippingDetail(data)}</Text> : null}
+          {shipmentData?.distanceKm ? (
+            <Text style={styles.caption}>Jarak ± {shipmentData.distanceKm.toLocaleString('id-ID')} km (garis lurus, perkiraan)</Text>
+          ) : null}
           <View style={styles.rowBetween}>
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>{formatRupiah(data.total)}</Text>
+          </View>
+          <View style={styles.rowBetween}>
+            <Text style={styles.text}>Metode bayar</Text>
+            <Text style={styles.text}>{paymentLabel(data)}</Text>
           </View>
         </Section>
 
@@ -232,15 +270,21 @@ export default function OrderDetailScreen() {
           </Text>
           {data.trackingNumber ? (
             <View style={styles.tracking}>
-              <Text style={styles.text}>Kurir: {data.courier}</Text>
-              <Text style={styles.textStrong} selectable>
-                No. resi: {data.trackingNumber}
+              <CopyField label="Nomor pelacakan" value={data.trackingNumber} />
+              <Text style={styles.text}>
+                Kurir: {shipmentData?.kind === 'internal' ? (shipmentData.courierName ?? 'menunggu kurir LetCycle') : data.courier}
+                {shipmentData ? ` · ${shipmentData.kind === 'internal' ? SHIPMENT_STATUS_LABEL[shipmentData.status] : 'dikirim ekspedisi'}` : ''}
               </Text>
             </View>
           ) : null}
+          {shipmentData ? (
+            <Button variant="light" onPress={() => router.push({ pathname: '/orders/[id]/tracking', params: { id: String(data.id) } })}>
+              Lacak Paket
+            </Button>
+          ) : null}
         </Section>
 
-        <Section title="Lacak pesanan">
+        <Section title="Riwayat pesanan">
           {timeline(data).map((step, index, steps) => (
             <View key={step.label} style={styles.step}>
               <View style={styles.stepRail}>
@@ -284,43 +328,6 @@ export default function OrderDetailScreen() {
           </Section>
         )}
 
-        {shipping !== null && (
-          <Section title="Input resi pengiriman">
-            <TextInput
-              value={shipping.courier}
-              onChangeText={(courier) => setShipping({ ...shipping, courier })}
-              placeholder="Kurir, mis. JNE"
-              placeholderTextColor={Colors.secondaryText}
-              accessibilityLabel="Nama kurir"
-              maxLength={30}
-              style={styles.input}
-            />
-            <TextInput
-              value={shipping.tracking}
-              onChangeText={(tracking) => setShipping({ ...shipping, tracking })}
-              placeholder="Nomor resi"
-              placeholderTextColor={Colors.secondaryText}
-              accessibilityLabel="Nomor resi"
-              autoCapitalize="characters"
-              maxLength={40}
-              style={styles.input}
-            />
-            <View style={styles.formActions}>
-              <Button variant="light" disabled={busy !== null} onPress={() => setShipping(null)} style={styles.flex}>
-                Batal
-              </Button>
-              <Button
-                loading={busy === 'ship'}
-                style={styles.flex}
-                onPress={async () => {
-                  const ok = await run('ship', () => OrderService.ship(data.id, shipping.courier, shipping.tracking), 'Pesanan ditandai dikirim.');
-                  if (ok) setShipping(null);
-                }}>
-                Kirim Pesanan
-              </Button>
-            </View>
-          </Section>
-        )}
       </ScrollView>
 
       {/* Aksi utama sesuai peran & status. Database (RPC lock_order) tetap memvalidasi pelaku dan status. */}
@@ -339,15 +346,10 @@ export default function OrderDetailScreen() {
               Batalkan
             </Button>
             <Button
-              loading={busy === 'pay'}
               disabled={busy !== null}
               style={styles.flex}
-              onPress={async () => {
-                if (await confirmAction('Bayar sekarang', `Bayar ${formatRupiah(data.total)}? Pembayaran disimulasikan.`, 'Bayar')) {
-                  await run('pay', () => OrderService.pay(data.id), 'Pembayaran berhasil. Menunggu penjual memproses.');
-                }
-              }}>
-              Bayar Sekarang
+              onPress={() => router.push({ pathname: '/orders/pay/[id]', params: { id: String(data.id) } })}>
+              Bayar dengan QRIS
             </Button>
           </>
         )}
@@ -373,10 +375,23 @@ export default function OrderDetailScreen() {
             Proses Pesanan
           </Button>
         )}
-        {isSeller && data.status === 'packed' && shipping === null && (
-          <Button style={styles.flex} onPress={() => setShipping({ courier: '', tracking: '' })}>
-            Input Resi
+        {isSeller && data.status === 'packed' && shipment.status === 'success' && !shipmentData && (
+          <Button
+            loading={busy === 'ready'}
+            disabled={busy !== null}
+            style={styles.flex}
+            onPress={async () => {
+              if (await confirmAction('Siap dijemput', 'Pastikan paket sudah dikemas rapi. Kurir LetCycle yang aktif akan diberi tahu untuk menjemput.', 'Siap Dijemput')) {
+                await run('ready', () => ShipmentService.markReady(data.id), 'Kurir LetCycle sudah diberi tahu. Nomor pelacakan dibuat.');
+              }
+            }}>
+            Siap Dijemput Kurir
           </Button>
+        )}
+        {isSeller && data.status === 'packed' && shipmentData && (
+          <Text style={[styles.text, styles.flex]}>
+            {shipmentData.status === 'ready' ? 'Menunggu kurir mengambil tugas jemput.' : `${shipmentData.courierName ?? 'Kurir'} akan menjemput paket.`}
+          </Text>
         )}
       </View>
       </KeyboardAware>
@@ -422,7 +437,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.xs },
   totalLabel: { color: Colors.forest, fontFamily: FontFamily.semiBold, fontSize: FontSize.title },
   totalValue: { color: Colors.primary, fontFamily: FontFamily.semiBold, fontSize: FontSize.heading },
-  tracking: { marginTop: Spacing.sm, gap: 2 },
+  tracking: { marginTop: Spacing.sm, gap: Spacing.xs },
+  caption: { color: Colors.secondaryText, fontFamily: FontFamily.body, fontSize: FontSize.caption, lineHeight: 17 },
   step: { flexDirection: 'row', gap: Spacing.md },
   stepRail: { width: 14, alignItems: 'center' },
   stepDot: { width: 12, height: 12, marginTop: Spacing.xs, borderRadius: 6, backgroundColor: Colors.border },

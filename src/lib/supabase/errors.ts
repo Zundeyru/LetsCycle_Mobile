@@ -16,7 +16,10 @@ interface SupabaseLikeError {
 
 const AUTH_MESSAGES: Record<string, [AuthErrorCode, string]> = {
   invalid_credentials: ['INVALID_CREDENTIALS', 'Email atau kata sandi salah.'],
-  email_not_confirmed: ['EMAIL_NOT_CONFIRMED', 'Email belum dikonfirmasi. Buka tautan konfirmasi di kotak masuk email Anda.'],
+  email_not_confirmed: ['EMAIL_NOT_CONFIRMED', 'Email kamu belum dikonfirmasi. Masukkan kode yang kami kirim ke email kamu.'],
+  // Supabase memakai otp_expired untuk kode yang SALAH maupun yang sudah kedaluwarsa.
+  otp_expired: ['VALIDATION', 'Kode salah atau sudah kedaluwarsa. Periksa lagi, atau kirim ulang kode.'],
+  otp_disabled: ['FORBIDDEN', 'Konfirmasi dengan kode sedang dinonaktifkan. Gunakan tautan di email kamu.'],
   user_already_exists: ['EMAIL_TAKEN', 'Email sudah terdaftar. Silakan masuk.'],
   email_exists: ['EMAIL_TAKEN', 'Email sudah terdaftar. Silakan masuk.'],
   weak_password: ['VALIDATION', 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter yang sulit ditebak.'],
@@ -24,7 +27,7 @@ const AUTH_MESSAGES: Record<string, [AuthErrorCode, string]> = {
   validation_failed: ['VALIDATION', 'Data yang dikirim tidak valid.'],
   signup_disabled: ['FORBIDDEN', 'Pendaftaran akun baru sedang ditutup.'],
   over_request_rate_limit: ['RATE_LIMITED', 'Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.'],
-  over_email_send_rate_limit: ['RATE_LIMITED', 'Terlalu banyak email terkirim. Tunggu beberapa menit lalu coba lagi.'],
+  over_email_send_rate_limit: ['RATE_LIMITED', 'Terlalu sering meminta kode. Tunggu beberapa menit lalu coba lagi.'],
   session_not_found: ['UNAUTHORIZED', 'Sesi Anda sudah berakhir. Silakan masuk lagi.'],
   refresh_token_not_found: ['UNAUTHORIZED', 'Sesi Anda sudah berakhir. Silakan masuk lagi.'],
   bad_jwt: ['UNAUTHORIZED', 'Sesi Anda tidak valid. Silakan masuk lagi.'],

@@ -19,6 +19,11 @@ function requireLength(value: string, min: number, max: number, field: string): 
   return trimmed;
 }
 
+function requireCityCode(code: string | null): string {
+  if (!code || !/^[0-9]{2}\.[0-9]{2}$/.test(code)) throw new AuthError('Pilih kabupaten/kota dari daftar.', 'VALIDATION');
+  return code;
+}
+
 export const MarketplaceValidator = {
   address(input: AddressInput): AddressInput {
     const phone = input.phone.trim();
@@ -29,6 +34,9 @@ export const MarketplaceValidator = {
       phone,
       fullAddress: requireLength(input.fullAddress, 10, 300, 'Alamat lengkap'),
       city: requireLength(input.city, 2, 60, 'Kota'),
+      // Fase 2: kota wajib dipilih dari daftar (ongkir dihitung per zona kota asal -> tujuan).
+      cityCode: requireCityCode(input.cityCode),
+      pin: input.pin,
       isDefault: input.isDefault,
     };
   },

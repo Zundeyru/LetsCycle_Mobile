@@ -7,7 +7,7 @@ import { router, type Href } from 'expo-router';
 export function safeReturnTo(value: unknown): Href | null {
   if (typeof value !== 'string') return null;
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('://')) return null;
-  if (value.startsWith('/(auth)') || value === '/login' || value === '/register') return null;
+  if (value.startsWith('/(auth)') || ['/login', '/register', '/start', '/verify'].includes(value.split('?')[0])) return null;
   return value as Href;
 }
 

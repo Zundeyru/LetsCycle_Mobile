@@ -32,8 +32,15 @@ Expo Go cukup untuk sebagian besar fitur. Push notification jarak jauh di Androi
   harga sampah, berita. Tiap bagian dimuat paralel dan punya keadaan memuat/kosong/gagal sendiri.
 - **Setoran**: catat setoran (kategori, berat, TPS, foto bukti), draf tersimpan, riwayat berhalaman.
 - **Lokasi**: peta TPS, GPS, urutan jarak, geofence + notifikasi lokal, kompas.
+- **Akun & email**: daftar dengan kode konfirmasi di email (diketik di aplikasi), layar selamat datang sekali.
 - **Marketplace & Toko Saya**: satu akun untuk membeli dan berjualan (tanpa tombol ganti mode).
-- **Notifikasi**, **Akun**, **Panel Admin** (berita, TPS, pengguna — khusus admin).
+  - Kota se-Jawa (119) + pin lokasi alamat dan toko. Ongkir per kg × tarif zona (sesama kota / provinsi / antarprovinsi),
+    dihitung database.
+  - Bayar dengan **QRIS Midtrans** (sandbox: pita "MODE UJI"). Status lunas otomatis lewat webhook + Realtime.
+  - **Kurir LetCycle** (akun yang ditunjuk admin): nomor pelacakan `LCX-…`, layar Lacak paket yang diperbarui
+    langsung, Mode Kurir (ambil tugas → jemput → transit → antar).
+  - **Tarik saldo**: saldo dari subtotal pesanan yang diterima. Admin mentransfer manual lalu mencatat nomor referensi.
+- **Notifikasi**, **Akun**, **Panel Admin** (berita, TPS, pengguna, kurir, penarikan — khusus admin).
 
 ## Struktur folder
 
@@ -49,8 +56,9 @@ src/
   shared/       tipe, validator, galat (classifyError), format Rupiah/kg
   store/        Zustand (preferensi, draf, badge) + persist AsyncStorage
 supabase/
-  migrations/   SQL tambahan untuk mobile (dijalankan di Supabase SQL Editor)
-  functions/    Edge Function send-push (Deno)
+  migrations/   SQL tambahan untuk mobile (dijalankan berurutan di Supabase SQL Editor)
+  functions/    Edge Function (Deno): send-push, create-qris, check-payment, midtrans-webhook
+  templates/    template email konfirmasi (kode OTP)
 docs/           dokumentasi per minggu (lihat di bawah)
 ```
 
@@ -76,7 +84,10 @@ npx eas-cli@latest build --profile preview --platform android
 
 ## Keamanan (ringkas)
 
-- Data dilindungi **Row Level Security** Supabase (diuji dengan dua akun).
+- Data dilindungi **Row Level Security** Supabase (diuji dengan dua akun, lalu pembeli/penjual/kurir/admin).
+- Harga, ongkir, status bayar, dan saldo hanya dihitung/diubah di database atau Edge Function; aplikasi hanya
+  menampilkan. Kunci Midtrans & `service_role` hanya ada di secret Edge Function.
+- Nomor rekening lengkap hanya bisa dibaca admin; nama/HP/alamat pembeli baru terlihat kurir setelah tugas diambil.
 - Sesi disimpan di **SecureStore** (Keychain/Keystore); AsyncStorage hanya untuk data non-rahasia.
 - Hanya endpoint HTTPS; build production menolak URL non-HTTPS.
 - Log production hanya galat yang sudah disamarkan (`src/lib/logger.ts`); izin Android yang tidak dipakai diblokir.
@@ -86,6 +97,9 @@ npx eas-cli@latest build --profile preview --platform android
 
 | Dokumen | Isi |
 |---|---|
+| [docs/setup-pembayaran-pengiriman.md](docs/setup-pembayaran-pengiriman.md) | **Urutan migrasi, secret, deploy Edge Function, webhook Midtrans, kurir, tarik saldo, sandbox → production, hasil uji** |
+| [docs/setup-email.md](docs/setup-email.md) | Email konfirmasi kode OTP, Redirect URL, template, SMTP |
+| [docs/setup-maps.md](docs/setup-maps.md) | Peta tanpa kunci Google Maps (tampilan pengganti di APK) |
 | [docs/week11-push.md](docs/week11-push.md) | Setup push notification (FCM, Edge Function, migrasi) |
 | [docs/week12-state.md](docs/week12-state.md) | State management & lifecycle |
 | [docs/performance.md](docs/performance.md) | Week 13: pengukuran performa & memori + uji ulang |

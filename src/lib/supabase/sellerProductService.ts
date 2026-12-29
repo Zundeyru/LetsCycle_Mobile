@@ -61,6 +61,9 @@ function toValues(row: ProductRow): ProductFormValues {
     price: String(row.price),
     stock: String(row.stock),
     weightGram: row.weight_gram ? String(row.weight_gram) : '',
+    lengthCm: row.length_cm ? String(row.length_cm) : '',
+    widthCm: row.width_cm ? String(row.width_cm) : '',
+    heightCm: row.height_cm ? String(row.height_cm) : '',
     sku: row.sku ?? '',
     publish: row.status !== 'draft',
   };
@@ -143,6 +146,9 @@ export const SellerProductService = {
         price: input.price,
         stock: input.stock,
         weight_gram: input.weightGram,
+        length_cm: input.dimensions?.lengthCm ?? null,
+        width_cm: input.dimensions?.widthCm ?? null,
+        height_cm: input.dimensions?.heightCm ?? null,
         sku: input.sku,
         status: 'draft',
       })
@@ -178,6 +184,9 @@ export const SellerProductService = {
         price: input.price,
         stock: input.stock,
         weight_gram: input.weightGram,
+        length_cm: input.dimensions?.lengthCm ?? null,
+        width_cm: input.dimensions?.widthCm ?? null,
+        height_cm: input.dimensions?.heightCm ?? null,
         sku: input.sku,
         // Produk yang diturunkan admin tidak boleh diubah statusnya oleh penjual (trigger products_guard).
         ...(product.status === 'taken_down' ? {} : { status: input.status }),
