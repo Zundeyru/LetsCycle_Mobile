@@ -564,7 +564,7 @@ Ditulis apa adanya; "belum" berarti belum ada bukti.
 | Notifikasi uji ke HP                                           | Diterima layanan Expo; tanda terima HP belum dicek               |
 | Push berita/pesanan saat aplikasi ditutup                      | Lolos                                                            |
 | Kurir dan Lacak Paket langsung dengan dua HP                   | Lolos                                                            |
-| Email OTP dengan alamat email asli                             | Lolos                                                            |
+| Email OTP dengan alamat email asli                             | Belum                                                            |
 | `app.apk` rilis di HP lain                                     | Lolos                                                            |
 
 ### Daftar uji di HP
