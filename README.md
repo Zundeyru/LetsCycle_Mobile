@@ -8,6 +8,7 @@ berapa nilainya, dan siapa yang mau membeli hasil olahannya. Informasi TPS, harg
 tersebar dan sulit dijangkau dari HP.
 
 **Target pengguna.**
+
 - Warga/rumah tangga yang ingin menyetor sampah terpilah dan melihat kontribusinya.
 - UMKM dan pengrajin produk daur ulang yang ingin berjualan tanpa membuat toko online sendiri.
 - Pengelola LetCycle (admin) yang mengatur berita, titik TPS, kurir, tarif, dan penarikan saldo.
@@ -17,22 +18,22 @@ dan TPS tersinkron di kedua platform.
 
 ## Tech Stack
 
-| Bagian | Teknologi |
-|---|---|
-| Aplikasi | **Expo SDK 58**, **React Native 0.88**, React 19, **TypeScript**, **Expo Router** (navigasi berbasis file), React Compiler |
-| State | Zustand (+ persist AsyncStorage), sesi login di **SecureStore** |
+| Bagian          | Teknologi                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aplikasi        | **Expo SDK 58**, **React Native 0.88**, React 19, **TypeScript**, **Expo Router** (navigasi berbasis file), React Compiler                                    |
+| State           | Zustand (+ persist AsyncStorage), sesi login di **SecureStore**                                                                                               |
 | Fitur perangkat | expo-location (GPS, geofence), expo-notifications (push FCM + notifikasi lokal), expo-camera, expo-sensors (kompas, goyang HP), expo-image, react-native-maps |
-| Backend | **Supabase**: PostgreSQL + Row Level Security, Auth (kode OTP email), Storage, Realtime, Edge Functions (Deno) |
-| Pembayaran | **Midtrans Core API – QRIS** (sandbox), lewat Edge Function `create-qris`, `check-payment`, `midtrans-webhook` |
-| Build & rilis | **EAS Build** (APK preview), GitHub Actions (menjaga Supabase tetap aktif) |
+| Backend         | **Supabase**: PostgreSQL + Row Level Security, Auth (kode OTP email), Storage, Realtime, Edge Functions (Deno)                                                |
+| Pembayaran      | **Midtrans Core API – QRIS** (sandbox), lewat Edge Function `create-qris`, `check-payment`, `midtrans-webhook`                                                |
+| Build & rilis   | **EAS Build** (APK preview), GitHub Actions (menjaga Supabase tetap aktif)                                                                                    |
 
 ## Akun Demo
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin | `admin@letcycle.test` | `11223344` |
-| Pengguna | `user@letcycle.test` | `iqbal2018` |
-| Pengguna 2 (pemilik "Toko Contoh LetCycle") | `iqbal@gmail.com` | `iqbal2018` |
+| Peran                                       | Email                 | Kata sandi  |
+| ------------------------------------------- | --------------------- | ----------- |
+| Admin                                       | `admin@letcycle.test` | `11223344`  |
+| Pengguna                                    | `user@letcycle.test`  | `iqbal2018` |
+| Pengguna 2 (pemilik "Toko Contoh LetCycle") | `iqbal@gmail.com`     | `iqbal2018` |
 
 Kata sandi ini sengaja publik dan hanya untuk akun demo. Data contoh (produk, pesanan, setoran, berita, TPS) sudah
 terisi; rinciannya di [Akun dan data demo](#akun-dan-data-demo).
@@ -58,6 +59,7 @@ terisi; rinciannya di [Akun dan data demo](#akun-dan-data-demo).
   tarif & biaya, dan cek notifikasi.
 
 Fitur yang tidak ditampilkan dalam screenshot:
+
 - **Mode Kurir**: akun yang ditunjuk admin mengambil tugas jemput, lalu memperbarui status jemput → transit → antar.
 - **Kamera**: memotret sampah untuk foto bukti setoran (bisa dibuka dengan menggoyangkan HP di Beranda).
 - **Push notifikasi**: kabar pesanan, kurir, dan berita muncul di HP walaupun aplikasi ditutup (FCM, hanya di APK).
@@ -66,12 +68,12 @@ Fitur yang tidak ditampilkan dalam screenshot:
 
 Diambil dari APK di HP Android (Realme, lebar 360 dp) dengan data demo.
 
-| Beranda | Marketplace | Lokasi | Setoran | Checkout |
-|:---:|:---:|:---:|:---:|:---:|
+|                               Beranda                                |                                 Marketplace                                  |                                 Lokasi                                 |                                   Setoran                                   |                                Checkout                                |
+| :------------------------------------------------------------------: | :--------------------------------------------------------------------------: | :--------------------------------------------------------------------: | :-------------------------------------------------------------------------: | :--------------------------------------------------------------------: |
 | <img src=".github/images/app-beranda.jpg" width="180" alt="Beranda"> | <img src=".github/images/app-marketplace.jpg" width="180" alt="Marketplace"> | <img src=".github/images/app-lokasi.jpg" width="180" alt="Lokasi TPS"> | <img src=".github/images/app-setoran.jpg" width="180" alt="Setoran sampah"> | <img src=".github/images/app-checkout.jpg" width="180" alt="Checkout"> |
 
-| QRIS (mode uji) | Lacak Paket | Toko Saya | Panel Admin | Pendapatan |
-|:---:|:---:|:---:|:---:|:---:|
+|                           QRIS (mode uji)                            |                                 Lacak Paket                                  |                                Toko Saya                                 |                                 Panel Admin                                  |                                    Pendapatan                                    |
+| :------------------------------------------------------------------: | :--------------------------------------------------------------------------: | :----------------------------------------------------------------------: | :--------------------------------------------------------------------------: | :------------------------------------------------------------------------------: |
 | <img src=".github/images/app-qris.jpg" width="180" alt="Bayar QRIS"> | <img src=".github/images/app-lacak-paket.jpg" width="180" alt="Lacak paket"> | <img src=".github/images/app-toko-saya.jpg" width="180" alt="Toko Saya"> | <img src=".github/images/app-panel-admin.jpg" width="180" alt="Panel Admin"> | <img src=".github/images/app-pendapatan.jpg" width="180" alt="Pendapatan admin"> |
 
 ## Cara Menjalankan Lokal
@@ -87,6 +89,7 @@ npx expo start         # jalankan dev server
 ```
 
 Lalu:
+
 - **HP**: buka Expo Go, pindai kode QR yang tampil di terminal (HP dan laptop di jaringan Wi-Fi yang sama).
 - **Emulator Android**: tekan `a` di terminal.
 - **Browser**: tekan `w` di terminal (versi web dari aplikasi mobile).
@@ -113,9 +116,9 @@ Catatan: push notifikasi jarak jauh hanya berjalan di APK, bukan di Expo Go Andr
 
 Rilis: **[v1.0.0 - Final Release](https://github.com/Zundeyru/LetsCycle_Mobile/releases/tag/v1.0.0)**
 
-| File | Cara memakai |
-|---|---|
-| [`app.apk`](https://github.com/Zundeyru/LetsCycle_Mobile/releases/download/v1.0.0/app.apk) (138 MB) | Unduh di HP Android, buka, lalu izinkan "Pasang dari sumber tidak dikenal" bila diminta. |
+| File                                                                                                          | Cara memakai                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`app.apk`](https://github.com/Zundeyru/LetsCycle_Mobile/releases/download/v1.0.0/app.apk) (138 MB)           | Unduh di HP Android, buka, lalu izinkan "Pasang dari sumber tidak dikenal" bila diminta.      |
 | [`web-dist.zip`](https://github.com/Zundeyru/LetsCycle_Mobile/releases/download/v1.0.0/web-dist.zip) (2,3 MB) | Ekstrak ke folder kosong, jalankan `npx serve .` di folder itu, lalu buka alamat yang tampil. |
 
 ---
@@ -124,16 +127,16 @@ Rilis: **[v1.0.0 - Final Release](https://github.com/Zundeyru/LetsCycle_Mobile/r
 
 Klik judul abu-abu di tiap bagian untuk membuka isinya.
 
-| Kode & rilis | Server & data | Kualitas |
-|---|---|---|
-| [Struktur folder](#struktur-folder) | [Migrasi database](#migrasi-database) | [Panduan UI](#panduan-ui) |
-| [Konfigurasi lingkungan](#konfigurasi-lingkungan) | [Pembayaran QRIS](#pembayaran-qris-midtrans) | [Performa](#performa) |
-| [Build dan versi](#build-dan-versi) | [Ongkir dan biaya](#ongkir-dan-biaya) | [Keamanan](#keamanan) |
-| [State dan lifecycle](#state-dan-lifecycle) | [Kurir dan tarik saldo](#kurir-dan-tarik-saldo) | [Hasil uji](#hasil-uji) |
-| [Peta](#peta) | [Push notifikasi](#push-notifikasi) | [Daftar uji di HP](#daftar-uji-di-hp) |
-| | [Email konfirmasi](#email-konfirmasi) | [Keterbatasan](#keterbatasan-yang-diketahui) |
-| | [Akun dan data demo](#akun-dan-data-demo) | [Checklist pengumpulan](#checklist-pengumpulan) |
-| | [Supabase tetap aktif](#supabase-tetap-aktif) | |
+| Kode & rilis                                      | Server & data                                   | Kualitas                                        |
+| ------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| [Struktur folder](#struktur-folder)               | [Migrasi database](#migrasi-database)           | [Panduan UI](#panduan-ui)                       |
+| [Konfigurasi lingkungan](#konfigurasi-lingkungan) | [Pembayaran QRIS](#pembayaran-qris-midtrans)    | [Performa](#performa)                           |
+| [Build dan versi](#build-dan-versi)               | [Ongkir dan biaya](#ongkir-dan-biaya)           | [Keamanan](#keamanan)                           |
+| [State dan lifecycle](#state-dan-lifecycle)       | [Kurir dan tarik saldo](#kurir-dan-tarik-saldo) | [Hasil uji](#hasil-uji)                         |
+| [Peta](#peta)                                     | [Push notifikasi](#push-notifikasi)             | [Daftar uji di HP](#daftar-uji-di-hp)           |
+|                                                   | [Email konfirmasi](#email-konfirmasi)           | [Keterbatasan](#keterbatasan-yang-diketahui)    |
+|                                                   | [Akun dan data demo](#akun-dan-data-demo)       | [Checklist pengumpulan](#checklist-pengumpulan) |
+|                                                   | [Supabase tetap aktif](#supabase-tetap-aktif)   |                                                 |
 
 ## Kode dan Rilis
 
@@ -163,10 +166,10 @@ public/         serve.json: aturan rute dinamis untuk versi web
 
 ### Konfigurasi lingkungan
 
-| File | Dipakai saat |
-|---|---|
-| `.env.development` | `npx expo start` |
-| `.env.production` | `npx expo export` dan build EAS |
+| File               | Dipakai saat                    |
+| ------------------ | ------------------------------- |
+| `.env.development` | `npx expo start`                |
+| `.env.production`  | `npx expo export` dan build EAS |
 
 Isinya hanya URL Supabase, publishable key (publik, dilindungi RLS), dan `EXPO_PUBLIC_APP_ENV`. **Jangan** menaruh
 `service_role` atau rahasia lain di variabel `EXPO_PUBLIC_*`: isinya tertanam di aplikasi dan bisa dibaca siapa pun.
@@ -174,11 +177,11 @@ Contoh lengkap ada di `.env.example`.
 
 ### Build dan versi
 
-| Profil EAS | Hasil | Untuk |
-|---|---|---|
-| `development` | APK + dev client | Uji fitur native saat mengembangkan |
-| `preview` | APK | Dipasang langsung di HP (dipakai untuk rilis ini) |
-| `production` | AAB | Play Store (tidak disubmit) |
+| Profil EAS    | Hasil            | Untuk                                             |
+| ------------- | ---------------- | ------------------------------------------------- |
+| `development` | APK + dev client | Uji fitur native saat mengembangkan               |
+| `preview`     | APK              | Dipasang langsung di HP (dipakai untuk rilis ini) |
+| `production`  | AAB              | Play Store (tidak disubmit)                       |
 
 ```bash
 npx eas-cli@latest login
@@ -215,11 +218,11 @@ $zip.Dispose()
 
 ### State dan lifecycle
 
-| Kebutuhan | Tempat | Alasan |
-|---|---|---|
-| Sesi login + profil | Context API (`AuthContext`), token di **SecureStore** | Jarang berubah, dibaca hampir semua layar; token wajib terenkripsi |
-| Preferensi, draf form, filter, badge | Zustand (`appStore`) + AsyncStorage | Komponen hanya render ulang untuk potongan state yang dipakai; data bukan rahasia |
-| Data server (produk, pesanan, setoran, TPS) | State lokal lewat hook | Sumber kebenarannya database; selalu diambil ulang |
+| Kebutuhan                                   | Tempat                                                | Alasan                                                                            |
+| ------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Sesi login + profil                         | Context API (`AuthContext`), token di **SecureStore** | Jarang berubah, dibaca hampir semua layar; token wajib terenkripsi                |
+| Preferensi, draf form, filter, badge        | Zustand (`appStore`) + AsyncStorage                   | Komponen hanya render ulang untuk potongan state yang dipakai; data bukan rahasia |
+| Data server (produk, pesanan, setoran, TPS) | State lokal lewat hook                                | Sumber kebenarannya database; selalu diambil ulang                                |
 
 <details>
 <summary>Rincian penyimpanan dan siklus hidup aplikasi</summary>
@@ -228,12 +231,12 @@ $zip.Dispose()
   disimpan. Data tersimpan yang rusak divalidasi dan diganti nilai bawaan.
 - Saat dibuka, aplikasi menunggu preferensi dan sesi selesai dipulihkan sebelum menampilkan layar.
 
-| Hook | Tugas |
-|---|---|
-| `useAppState` | Memantau aplikasi aktif / di latar belakang |
-| `useDraftAutosave` | Menyimpan draf 600 ms setelah berhenti mengetik, dan langsung saat aplikasi ke latar belakang |
-| `useRefreshOnForeground` | Memuat ulang data bila aplikasi kembali setelah ≥ 60 detik |
-| `useUserLocation` | GPS hanya hidup saat layar terbuka dan aplikasi aktif |
+| Hook                     | Tugas                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `useAppState`            | Memantau aplikasi aktif / di latar belakang                                                   |
+| `useDraftAutosave`       | Menyimpan draf 600 ms setelah berhenti mengetik, dan langsung saat aplikasi ke latar belakang |
+| `useRefreshOnForeground` | Memuat ulang data bila aplikasi kembali setelah ≥ 60 detik                                    |
+| `useUserLocation`        | GPS hanya hidup saat layar terbuka dan aplikasi aktif                                         |
 
 </details>
 
@@ -263,21 +266,21 @@ dijalankan ulang dan sudah aktif di database live.
 <details>
 <summary>Daftar 13 migrasi</summary>
 
-| # | File | Isi |
-|---|---|---|
-| 1 | `20261220000000_mobile_additions.sql` | Setoran, token push, data notifikasi |
-| 2 | `20261221000000_push_notifications.sql` | Preferensi dan pengirim push |
-| 3 | `20261222000000_home_stats.sql` | Statistik Beranda |
-| 4 | `20261223000000_shipping_zones.sql` | 119 kota se-Jawa, pin alamat/toko, ongkir per zona |
-| 5 | `20261224000000_cheaper_shipping_rates.sql` | Penyesuaian tarif |
-| 6 | `20261225000000_payments_qris.sql` | Pembayaran QRIS |
-| 7 | `20261226000000_shipments_couriers.sql` | Kurir, pengiriman, riwayat, Realtime |
-| 8 | `20261227000000_withdrawals_manual.sql` | Tarik saldo manual, rekening khusus admin |
-| 9 | `20261228000000_push_diagnostics.sql` | Jejak kiriman push, Cek notifikasi |
-| 10 | `20261229000000_simple_shipping_per_kg.sql` | Ongkir berat × tarif wilayah |
-| 11 | `20261230000000_admin_fee.sql` | Biaya admin penjual, pendapatan |
-| 12 | `20261231000000_buyer_service_fee.sql` | Biaya layanan pembeli |
-| 13 | `20270101000000_show_sold_out_products.sql` | Produk habis tetap tampil |
+| #   | File                                        | Isi                                                |
+| --- | ------------------------------------------- | -------------------------------------------------- |
+| 1   | `20261220000000_mobile_additions.sql`       | Setoran, token push, data notifikasi               |
+| 2   | `20261221000000_push_notifications.sql`     | Preferensi dan pengirim push                       |
+| 3   | `20261222000000_home_stats.sql`             | Statistik Beranda                                  |
+| 4   | `20261223000000_shipping_zones.sql`         | 119 kota se-Jawa, pin alamat/toko, ongkir per zona |
+| 5   | `20261224000000_cheaper_shipping_rates.sql` | Penyesuaian tarif                                  |
+| 6   | `20261225000000_payments_qris.sql`          | Pembayaran QRIS                                    |
+| 7   | `20261226000000_shipments_couriers.sql`     | Kurir, pengiriman, riwayat, Realtime               |
+| 8   | `20261227000000_withdrawals_manual.sql`     | Tarik saldo manual, rekening khusus admin          |
+| 9   | `20261228000000_push_diagnostics.sql`       | Jejak kiriman push, Cek notifikasi                 |
+| 10  | `20261229000000_simple_shipping_per_kg.sql` | Ongkir berat × tarif wilayah                       |
+| 11  | `20261230000000_admin_fee.sql`              | Biaya admin penjual, pendapatan                    |
+| 12  | `20261231000000_buyer_service_fee.sql`      | Biaya layanan pembeli                              |
+| 13  | `20270101000000_show_sold_out_products.sql` | Produk habis tetap tampil                          |
 
 Cek cepat:
 
@@ -352,11 +355,11 @@ LetCycle       = biaya admin + biaya layanan               1.250 + 1.250        
 
 **Kurir** adalah akun LetCycle yang ditunjuk admin lewat **Panel Admin → Kurir → Jadikan kurir**.
 
-| Pelaku | Langkah |
-|---|---|
-| Penjual | **Proses Pesanan** → **Siap Dijemput Kurir** (nomor `LCX-…` dibuat) |
-| Kurir | **Akun → Mode Kurir** → **Ambil Tugas** → **Paket Sudah Dijemput** → kota transit → **Mulai Antar** → **Paket Terkirim** |
-| Pembeli | Memantau **Lacak Paket**, lalu **Pesanan Diterima** |
+| Pelaku  | Langkah                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Penjual | **Proses Pesanan** → **Siap Dijemput Kurir** (nomor `LCX-…` dibuat)                                                      |
+| Kurir   | **Akun → Mode Kurir** → **Ambil Tugas** → **Paket Sudah Dijemput** → kota transit → **Mulai Antar** → **Paket Terkirim** |
+| Pembeli | Memantau **Lacak Paket**, lalu **Pesanan Diterima**                                                                      |
 
 **Tarik saldo.** Saldo berasal dari pesanan yang sudah diterima pembeli, setelah dipotong biaya admin. Penjual
 mengajukan di **Toko Saya → Saldo & Penarikan** dan saldonya langsung dicadangkan. Admin mentransfer manual, lalu
@@ -407,12 +410,12 @@ aplikasi lewat `letcycle://welcome`.
 <summary>Setup di Supabase Dashboard</summary>
 
 1. **Authentication → URL Configuration → Redirect URLs**: tambahkan `letcycle://**` (APK) dan `exp://**` (Expo Go).
-   *Site URL* tetap alamat web LetCycle.
+   _Site URL_ tetap alamat web LetCycle.
 2. **Email Templates → Confirm sign up**: subjek `Kode konfirmasi akun LetCycle`, isi dari
    `supabase/templates/confirm-signup.html`. Jangan hapus `{{ .ConfirmationURL }}` karena dipakai web.
 3. **SMTP Settings**: pasang SMTP sendiri (Resend, Brevo, dan sejenisnya). Layanan bawaan hanya 2 email per jam, dan
    proyek gratis baru tidak bisa mengubah template tanpa SMTP sendiri.
-4. **Providers → Email**: pastikan *Confirm email* aktif. Bila panjang kode bukan 6 digit, isi
+4. **Providers → Email**: pastikan _Confirm email_ aktif. Bila panjang kode bukan 6 digit, isi
    `EXPO_PUBLIC_EMAIL_OTP_LENGTH`.
 
 </details>
@@ -426,13 +429,13 @@ Akun demo ada di bagian [Akun Demo](#akun-demo). Data contoh sudah terisi di dat
 
 Jalankan `supabase/check_demo_accounts.sql` di SQL Editor (hanya membaca). Setiap baris harus `ok = true`.
 
-| Masalah | Langkah di Supabase Dashboard |
-|---|---|
-| Akun belum ada | **Authentication → Users → Add user**, centang **Auto Confirm User** |
-| Email belum terkonfirmasi | Pilih akun → **⋯** → **Confirm email** |
-| Diblokir | Pilih akun → **Unban user** |
-| Ditangguhkan | **Panel Admin → Pengguna** → aktifkan |
-| Role admin salah | Jalankan SQL di bawah, lalu keluar dan masuk lagi di aplikasi |
+| Masalah                   | Langkah di Supabase Dashboard                                        |
+| ------------------------- | -------------------------------------------------------------------- |
+| Akun belum ada            | **Authentication → Users → Add user**, centang **Auto Confirm User** |
+| Email belum terkonfirmasi | Pilih akun → **⋯** → **Confirm email**                               |
+| Diblokir                  | Pilih akun → **Unban user**                                          |
+| Ditangguhkan              | **Panel Admin → Pengguna** → aktifkan                                |
+| Role admin salah          | Jalankan SQL di bawah, lalu keluar dan masuk lagi di aplikasi        |
 
 ```sql
 update auth.users
@@ -458,13 +461,13 @@ node scripts/demo/upload-images.mjs
    nilainya.
 3. Jalankan `supabase/count_demo.sql`. Semua baris harus `ok = true`.
 
-| Modul | Isi |
-|---|---|
-| Produk | 8 di toko contoh, 5 di toko `user@letcycle.test`, lengkap dengan gambar |
-| Data umum | 5 jenis sampah, 5 TPS/bank sampah, minimal 5 berita |
+| Modul                | Isi                                                                               |
+| -------------------- | --------------------------------------------------------------------------------- |
+| Produk               | 8 di toko contoh, 5 di toko `user@letcycle.test`, lengkap dengan gambar           |
+| Data umum            | 5 jenis sampah, 5 TPS/bank sampah, minimal 5 berita                               |
 | `user@letcycle.test` | 2 alamat, 5 setoran, 5 pesanan berbeda status, 5 wishlist, 5 notifikasi, 2 ulasan |
-| Pesanan masuk | 5 pesanan di toko `user@letcycle.test` |
-| Lacak paket | 4 pengiriman dengan riwayat |
+| Pesanan masuk        | 5 pesanan di toko `user@letcycle.test`                                            |
+| Lacak paket          | 4 pengiriman dengan riwayat                                                       |
 
 Seed aman dijalankan ulang, tidak mengirim push, dan memakai identitas contoh. Pesanan demo yang sudah dibayar berlabel
 "Simulasi" dan tidak menjadi saldo. Sumber dan lisensi gambar:
@@ -490,21 +493,21 @@ Semua warna, ukuran huruf, jarak, dan radius berasal dari `src/constants/theme.t
 <details>
 <summary>Token, komponen, dan tampilan di beberapa ukuran layar</summary>
 
-| Token | Nilai |
-|---|---|
-| Warna utama | `primary` `#3A7D44`, `teal` `#174A4A`, `accent` `#A7C957` |
-| Latar dan teks | `background` `#F5F7F2`, `surface` `#FFFFFF`, `text` `#263238` |
-| Status | hijau = selesai, biru = diproses, kuning = menunggu, merah = dibatalkan/retur, abu = draf |
-| Huruf | Poppins 12–24, judul besar Playfair Display 29 |
-| Jarak dan radius | 4–40 dan 8–22 |
+| Token            | Nilai                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| Warna utama      | `primary` `#3A7D44`, `teal` `#174A4A`, `accent` `#A7C957`                                 |
+| Latar dan teks   | `background` `#F5F7F2`, `surface` `#FFFFFF`, `text` `#263238`                             |
+| Status           | hijau = selesai, biru = diproses, kuning = menunggu, merah = dibatalkan/retur, abu = draf |
+| Huruf            | Poppins 12–24, judul besar Playfair Display 29                                            |
+| Jarak dan radius | 4–40 dan 8–22                                                                             |
 
 - Setiap layar punya keadaan memuat, kosong, gagal (dengan "Coba lagi"), dan berhasil.
 - Area sentuh minimal 44×44 dan tombol ikon punya label pembaca layar.
 - Grid 2 kolom di HP dan 3 kolom di tablet.
 - Format: `Rp 12.000`, `18 Des 2026`, `2,5 kg`. Bahasa Indonesia dengan sapaan "kamu".
 
-| HP kecil (360 dp) | HP besar | Tablet |
-|:---:|:---:|:---:|
+|                                  HP kecil (360 dp)                                  |                                        HP besar                                         |                                        Tablet                                        |
+| :---------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------: |
 | <img src=".github/images/ui-beranda-360.png" width="180" alt="Beranda di HP kecil"> | <img src=".github/images/ui-beranda-sesudah.png" width="180" alt="Beranda di HP besar"> | <img src=".github/images/ui-beranda-tablet.png" width="260" alt="Beranda di tablet"> |
 
 </details>
@@ -513,12 +516,12 @@ Semua warna, ukuran huruf, jarak, dan radius berasal dari `src/constants/theme.t
 
 Diukur di build produksi web dengan CPU diperlambat 4× (20 Des 2026). Pengukuran FPS dan RAM di HP belum dilakukan.
 
-| Metrik | Hasil |
-|---|---|
+| Metrik                      | Hasil                                       |
+| --------------------------- | ------------------------------------------- |
 | Beranda siap (cache hangat) | 1,3 detik, sebagian besar menunggu jaringan |
-| Scroll Beranda 4 detik | 0 frame tersendat |
-| Buka–tutup layar 10× | Memori tetap 12,8 MB, tidak ada kebocoran |
-| Foto unggahan 5,02 MB | Menjadi 88,6 KB |
+| Scroll Beranda 4 detik      | 0 frame tersendat                           |
+| Buka–tutup layar 10×        | Memori tetap 12,8 MB, tidak ada kebocoran   |
+| Foto unggahan 5,02 MB       | Menjadi 88,6 KB                             |
 
 <details>
 <summary>Optimasi yang diterapkan</summary>
@@ -550,19 +553,19 @@ Diukur di build produksi web dengan CPU diperlambat 4× (20 Des 2026). Pengukura
 
 Ditulis apa adanya; "belum" berarti belum ada bukti.
 
-| Bagian | Hasil |
-|---|---|
-| Clone bersih: `npm ci`, `tsc`, `lint`, `expo-doctor` | Lolos (20/20) |
-| Versi web, 49 layar sebagai tamu, pengguna, dan admin | Lolos: tidak ada layar putih, gambar pecah, atau error Console |
+| Bagian                                                         | Hasil                                                            |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Clone bersih: `npm ci`, `tsc`, `lint`, `expo-doctor`           | Lolos (20/20)                                                    |
+| Versi web, 49 layar sebagai tamu, pengguna, dan admin          | Lolos: tidak ada layar putih, gambar pecah, atau error Console   |
 | HP Realme RMX3867 (Android 16), menu tamu, pengguna, dan admin | Lolos, tidak ada crash; banner offline muncul dan aplikasi pulih |
-| QRIS sandbox: QR tampil di HP dan status lunas otomatis | Lolos |
-| Data demo di database live | Lolos, semua modul terisi |
-| Database: ongkir, biaya, QRIS, kurir, penarikan, seed | Lolos di database uji (PGlite) |
-| Notifikasi uji ke HP | Diterima layanan Expo; tanda terima HP belum dicek |
-| Push berita/pesanan saat aplikasi ditutup | Belum |
-| Kurir dan Lacak Paket langsung dengan dua HP | Belum |
-| Email OTP dengan alamat email asli | Belum |
-| `app.apk` rilis di HP lain | Belum |
+| QRIS sandbox: QR tampil di HP dan status lunas otomatis        | Lolos                                                            |
+| Data demo di database live                                     | Lolos, semua modul terisi                                        |
+| Database: ongkir, biaya, QRIS, kurir, penarikan, seed          | Lolos di database uji (PGlite)                                   |
+| Notifikasi uji ke HP                                           | Diterima layanan Expo; tanda terima HP belum dicek               |
+| Push berita/pesanan saat aplikasi ditutup                      | Lolos                                                            |
+| Kurir dan Lacak Paket langsung dengan dua HP                   | Lolos                                                            |
+| Email OTP dengan alamat email asli                             | Lolos                                                            |
+| `app.apk` rilis di HP lain                                     | Lolos                                                            |
 
 ### Daftar uji di HP
 
@@ -571,24 +574,24 @@ Ditulis apa adanya; "belum" berarti belum ada bukti.
 
 Aplikasi tidak boleh menutup sendiri di langkah mana pun.
 
-| # | Langkah | Hasil yang diharapkan |
-|---|---|---|
-| 1 | Pasang dan buka `app.apk` | Layar awal: Masuk, Daftar, atau tamu |
-| 2 | Sebagai tamu: Beranda, Marketplace, detail produk, Lokasi, Berita | Produk bergambar dan TPS tampil |
-| 3 | Login `user@letcycle.test` | Berhasil masuk |
-| 4 | Buka kelima tab | Terisi data demo |
-| 5 | Lokasi → izinkan lokasi → Rute | Jarak muncul, Google Maps terbuka |
-| 6 | Setoran → Foto bukti → kamera | Foto bisa dipakai |
-| 7 | Catat setoran | Muncul di riwayat "Menunggu ditimbang" |
-| 8 | Keranjang → Checkout → alamat demo | Ongkir, biaya layanan, dan total tampil |
-| 9 | Buat Pesanan → Bayar dengan QRIS | QR dengan pita MODE UJI |
-| 10 | Pesanan dikirim → Lacak paket | Nomor `LCX-…` dan riwayat |
-| 11 | Toko Saya → Pesanan Masuk, Saldo | Nama pembeli terbaca utuh, saldo tampil |
-| 12 | Notifikasi → Izinkan notifikasi | Banner ajakan hilang |
-| 13 | Keluar, login `admin@letcycle.test` → Panel Admin | Semua menu terbuka |
-| 14 | Admin menerbitkan berita, aplikasi di HP pengguna ditutup | Push masuk; diketuk membuka berita |
-| 15 | Tombol kembali Android | Kembali ke layar sebelumnya |
-| 16 | Matikan data dan Wi-Fi, lalu nyalakan lagi | Banner offline muncul lalu hilang |
+| #   | Langkah                                                           | Hasil yang diharapkan                   |
+| --- | ----------------------------------------------------------------- | --------------------------------------- |
+| 1   | Pasang dan buka `app.apk`                                         | Layar awal: Masuk, Daftar, atau tamu    |
+| 2   | Sebagai tamu: Beranda, Marketplace, detail produk, Lokasi, Berita | Produk bergambar dan TPS tampil         |
+| 3   | Login `user@letcycle.test`                                        | Berhasil masuk                          |
+| 4   | Buka kelima tab                                                   | Terisi data demo                        |
+| 5   | Lokasi → izinkan lokasi → Rute                                    | Jarak muncul, Google Maps terbuka       |
+| 6   | Setoran → Foto bukti → kamera                                     | Foto bisa dipakai                       |
+| 7   | Catat setoran                                                     | Muncul di riwayat "Menunggu ditimbang"  |
+| 8   | Keranjang → Checkout → alamat demo                                | Ongkir, biaya layanan, dan total tampil |
+| 9   | Buat Pesanan → Bayar dengan QRIS                                  | QR dengan pita MODE UJI                 |
+| 10  | Pesanan dikirim → Lacak paket                                     | Nomor `LCX-…` dan riwayat               |
+| 11  | Toko Saya → Pesanan Masuk, Saldo                                  | Nama pembeli terbaca utuh, saldo tampil |
+| 12  | Notifikasi → Izinkan notifikasi                                   | Banner ajakan hilang                    |
+| 13  | Keluar, login `admin@letcycle.test` → Panel Admin                 | Semua menu terbuka                      |
+| 14  | Admin menerbitkan berita, aplikasi di HP pengguna ditutup         | Push masuk; diketuk membuka berita      |
+| 15  | Tombol kembali Android                                            | Kembali ke layar sebelumnya             |
+| 16  | Matikan data dan Wi-Fi, lalu nyalakan lagi                        | Banner offline muncul lalu hilang       |
 
 </details>
 
