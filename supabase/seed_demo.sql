@@ -7,7 +7,7 @@
 -- Ganti hanya di SQL Editor; JANGAN commit nilainya ke Git.
 --
 -- Urutan yang disarankan:
---   1. node scripts/demo/upload-images.mjs   (unggah foto produk ke bucket product-images, lihat docs/data-demo.md)
+--   1. node scripts/demo/upload-images.mjs   (unggah foto produk ke bucket product-images, lihat README bagian Akun dan data demo)
 --   2. jalankan file ini
 --   3. jalankan supabase/count_demo.sql untuk menghitung isi tiap modul
 --
@@ -54,7 +54,7 @@ begin
     end if;
     select id into v_user from auth.users where lower(email) = 'user@letcycle.test';
     if v_user is null then
-        raise exception 'Akun user@letcycle.test belum ada. Buat dulu (docs/akun-demo.md), lalu jalankan lagi.';
+        raise exception 'Akun user@letcycle.test belum ada. Buat dulu (lihat README bagian Akun dan data demo), lalu jalankan lagi.';
     end if;
     select id into v_seller from auth.users where lower(email) = lower(btrim(seller_email));
     if v_seller is null then

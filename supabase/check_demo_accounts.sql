@@ -33,7 +33,7 @@ select email,
            when not email_terkonfirmasi then 'Authentication > Users > pilih akun > ... > Confirm email'
            when not tidak_diblokir_auth then 'Authentication > Users > pilih akun > Unban user'
            when status_profil <> 'active' then 'Panel Admin > Pengguna > Aktifkan (atau Table Editor > profiles > status = active)'
-           when role_sekarang <> role_wanted then 'Atur role: jalankan SQL perbaikan role di docs/akun-demo.md'
+           when role_sekarang <> role_wanted then 'Atur role: jalankan SQL perbaikan role di README bagian Akun dan data demo'
            else '-'
        end as perbaikan,
        last_sign_in_at

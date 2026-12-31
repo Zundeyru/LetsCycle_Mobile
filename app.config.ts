@@ -20,7 +20,7 @@ if (APP_ENV !== 'development' && supabaseUrl && !supabaseUrl.startsWith('https:/
  * Kunci Google Maps Android untuk react-native-maps (peta TPS & pemilih titik lokasi). Di SDK 58 kuncinya
  * diberikan lewat config plugin `react-native-maps` (`androidGoogleMapsApiKey`), bukan android.config.googleMaps.
  * Sumbernya variabel lingkungan GOOGLE_MAPS_ANDROID_API_KEY (BUKAN EXPO_PUBLIC_*): isi di EAS environment
- * variables untuk build, atau di .env.local saat `npx expo prebuild/run` lokal. Lihat docs/setup-maps.md.
+ * variables untuk build, atau di .env.local saat `npx expo prebuild/run` lokal. Lihat README bagian Peta.
  * Expo Go tidak butuh kunci ini.
  */
 const googleMapsAndroidKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY;

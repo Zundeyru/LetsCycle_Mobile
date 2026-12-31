@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 /**
  * SATU sumber design token LetCycle (Week 14), disamakan dengan versi web.
  * Layar & komponen memakai token ini, bukan angka/warna yang ditulis langsung.
- * Panduan pemakaian: docs/ui-guidelines.md.
+ * Panduan pemakaian: README bagian Panduan UI.
  */
 export const Colors = {
   primary: '#3A7D44',

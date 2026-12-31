@@ -14,7 +14,7 @@ export const SUSPENDED_MESSAGE = 'Akun Anda sedang ditangguhkan admin. Hubungi a
 /**
  * Alamat tujuan tautan di email konfirmasi (cadangan bila pengguna tidak mengetik kode).
  * Build: `letcycle://welcome`; Expo Go: `exp://<ip>:8081/--/welcome`; web: `<origin>/welcome`.
- * Alamat ini WAJIB ada di Supabase > Authentication > URL Configuration > Redirect URLs (docs/setup-email.md);
+ * Alamat ini WAJIB ada di Supabase > Authentication > URL Configuration > Redirect URLs (README bagian Email konfirmasi);
  * kalau tidak, Supabase memakai Site URL (dulu `http://127.0.0.1:3000` -> ERR_CONNECTION_REFUSED di HP).
  */
 export function emailRedirectUrl(): string {
